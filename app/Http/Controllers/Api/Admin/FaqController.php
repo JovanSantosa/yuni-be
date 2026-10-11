@@ -18,11 +18,18 @@ class FaqController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'question' => ['required', 'string', 'max:500'],
-            'answer' => ['required', 'string'],
+            'question' => ['required'],
+            'answer' => ['required'],
             'is_active' => ['boolean'],
             'order' => ['integer'],
         ]);
+
+        if (is_array($validated['question'])) {
+            $validated['question'] = json_encode($validated['question'], JSON_UNESCAPED_UNICODE);
+        }
+        if (is_array($validated['answer'])) {
+            $validated['answer'] = json_encode($validated['answer'], JSON_UNESCAPED_UNICODE);
+        }
 
         $faq = Faq::create($validated);
         return new FaqResource($faq);
@@ -31,11 +38,18 @@ class FaqController extends Controller
     public function update(Request $request, Faq $faq)
     {
         $validated = $request->validate([
-            'question' => ['required', 'string', 'max:500'],
-            'answer' => ['required', 'string'],
+            'question' => ['required'],
+            'answer' => ['required'],
             'is_active' => ['boolean'],
             'order' => ['integer'],
         ]);
+
+        if (is_array($validated['question'])) {
+            $validated['question'] = json_encode($validated['question'], JSON_UNESCAPED_UNICODE);
+        }
+        if (is_array($validated['answer'])) {
+            $validated['answer'] = json_encode($validated['answer'], JSON_UNESCAPED_UNICODE);
+        }
 
         $faq->update($validated);
         return new FaqResource($faq);
