@@ -67,7 +67,4 @@ class CustomerController extends Controller
 
         return response()->json(['message' => 'Pelanggan berhasil dihapus.']);
     }
-
-        return response()->json(['message' => 'Pelanggan berhasil dihapus.']);
-    }
 }
