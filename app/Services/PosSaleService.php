@@ -1,0 +1,517 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Account;
+use App\Models\InstallmentPayment;
+use App\Models\InstallmentPlan;
+use App\Models\Product;
+use App\Models\ProductUnit;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\SaleReturn;
+use App\Models\Setting;
+use App\Models\TradeIn;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class PosSaleService
+{
+    public function __construct(
+        private AccountingService $accounting,
+        private InventorySyncService $inventorySync,
+        private ImeiLookupService $imeiLookup,
+    ) {}
+
+    public function checkout(array $data): Sale
+    {
+        return DB::transaction(function () use ($data) {
+            $this->accounting->ensureSystemAccounts();
+
+            $branch = $data['branch'];
+            $saleDate = isset($data['sale_date']) ? Carbon::parse($data['sale_date']) : now();
+            $dateStr = $saleDate->toDateString();
+            $paymentType = $data['payment_type'] ?? 'full';
+            $paymentMethod = $data['payment_method'] ?? 'cash';
+            $defaultWarranty = (int) Setting::get('default_warranty_days', 30);
+
+            if ($paymentType === 'installment' && empty($data['customer_id'])) {
+                throw ValidationException::withMessages([
+                    'customer_id' => ['Pelanggan wajib dipilih untuk transaksi cicilan toko.'],
+                ]);
+            }
+
+            $account = ! empty($data['account_id'])
+                ? Account::findOrFail($data['account_id'])
+                : $this->accounting->cashAccountForBranch($branch);
+
+            $invPrefix = 'INV-' . $saleDate->format('Ymd') . '-';
+            $invSeq = ((int) Sale::max('id')) + 1;
+            while (Sale::where('invoice_number', $invPrefix . str_pad((string) $invSeq, 4, '0', STR_PAD_LEFT))->exists()) {
+                $invSeq++;
+            }
+            $invoiceNumber = $invPrefix . str_pad((string) $invSeq, 4, '0', STR_PAD_LEFT);
+
+            $sale = Sale::create([
+                'invoice_number' => $invoiceNumber,
+                'branch' => $branch,
+                'customer_id' => $data['customer_id'] ?? null,
+                'sale_date' => $saleDate,
+                'subtotal' => 0,
+                'discount_amount' => 0,
+                'trade_in_amount' => 0,
+                'total_amount' => 0,
+                'paid_amount' => 0,
+                'payment_type' => $paymentType,
+                'payment_method' => $paymentMethod,
+                'account_id' => $account->id,
+                'total_cogs' => 0,
+                'gross_profit' => 0,
+                'status' => 'completed',
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            $subtotal = 0.0;
+            $totalCogs = 0.0;
+            $productsToSync = [];
+
+            foreach ($data['items'] as $itemInput) {
+                if (! empty($itemInput['product_unit_id'])) {
+                    $unit = ProductUnit::with('product')->lockForUpdate()->findOrFail($itemInput['product_unit_id']);
+
+                    if ($unit->status !== 'available') {
+                        throw ValidationException::withMessages([
+                            'items' => ["Unit IMEI {$unit->imei_1} berstatus {$unit->status} dan tidak bisa dijual."],
+                        ]);
+                    }
+                    if ($unit->branch !== $branch) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Unit IMEI {$unit->imei_1} berada di cabang {$unit->branch}, lakukan transfer cabang terlebih dahulu."],
+                        ]);
+                    }
+
+                    $unitPrice = isset($itemInput['unit_price'])
+                        ? (float) $itemInput['unit_price']
+                        : $unit->resolved_price;
+                    $unitCogs = $unit->total_cost;
+                    $warrantyDays = (int) ($itemInput['warranty_days'] ?? $unit->warranty_days ?? $defaultWarranty);
+                    $warrantyUntil = $warrantyDays > 0 ? $saleDate->copy()->addDays($warrantyDays)->toDateString() : null;
+
+                    SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'product_id' => $unit->product_id,
+                        'product_unit_id' => $unit->id,
+                        'qty' => 1,
+                        'unit_price' => $unitPrice,
+                        'unit_cogs' => $unitCogs,
+                        'subtotal' => $unitPrice,
+                        'warranty_days' => $warrantyDays,
+                        'warranty_until' => $warrantyUntil,
+                    ]);
+
+                    $unit->update([
+                        'status' => 'sold',
+                        'sold_at' => $saleDate,
+                        'warranty_days' => $warrantyDays,
+                        'warranty_until' => $warrantyUntil,
+                    ]);
+
+                    $subtotal += $unitPrice;
+                    $totalCogs += $unitCogs;
+                    $productsToSync[$unit->product_id] = $unit->product;
+                } else {
+                    $product = Product::lockForUpdate()->findOrFail($itemInput['product_id']);
+                    if ($product->is_serialized) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Produk {$product->name} harus memilih unit IMEI spesifik."],
+                        ]);
+                    }
+
+                    $qty = max(1, (int) ($itemInput['qty'] ?? 1));
+                    $branchStock = $branch === 'room281' ? $product->stock_room281 : $product->stock_room330;
+
+                    if ($branchStock < $qty) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Stok {$product->name} di {$branch} tidak mencukupi (tersisa {$branchStock})."],
+                        ]);
+                    }
+
+                    $unitPrice = isset($itemInput['unit_price']) ? (float) $itemInput['unit_price'] : (float) $product->price;
+                    $unitCogs = (float) $product->cost_price;
+                    $lineSubtotal = round($unitPrice * $qty, 2);
+                    $warrantyDays = (int) ($itemInput['warranty_days'] ?? 0);
+
+                    SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'product_id' => $product->id,
+                        'product_unit_id' => null,
+                        'qty' => $qty,
+                        'unit_price' => $unitPrice,
+                        'unit_cogs' => $unitCogs,
+                        'subtotal' => $lineSubtotal,
+                        'warranty_days' => $warrantyDays,
+                        'warranty_until' => $warrantyDays > 0 ? $saleDate->copy()->addDays($warrantyDays)->toDateString() : null,
+                    ]);
+
+                    if ($branch === 'room281') {
+                        $product->stock_room281 -= $qty;
+                    } else {
+                        $product->stock_room330 -= $qty;
+                    }
+                    $product->save();
+
+                    $subtotal += $lineSubtotal;
+                    $totalCogs += round($unitCogs * $qty, 2);
+                    $productsToSync[$product->id] = $product;
+                }
+            }
+
+            $discountAmount = round(max(0, (float) ($data['discount_amount'] ?? 0)), 2);
+            if ($discountAmount > $subtotal) {
+                throw ValidationException::withMessages([
+                    'discount_amount' => ['Diskon tidak boleh melebihi subtotal transaksi.'],
+                ]);
+            }
+
+            $totalAmount = round($subtotal - $discountAmount, 2);
+
+            // Process Trade-Ins (Customer trades in their old device at POS)
+            $tradeInAmount = 0.0;
+            foreach ($data['trade_ins'] ?? [] as $ti) {
+                $tiProduct = Product::with(['brand', 'deviceSeries'])->lockForUpdate()->findOrFail($ti['product_id']);
+                $agreedValue = round(max(0, (float) $ti['agreed_value']), 2);
+                $imei1 = ! empty($ti['imei_1']) ? $this->imeiLookup->normalize($ti['imei_1']) : null;
+
+                if ($imei1 && $this->imeiLookup->findActiveDuplicate($imei1)) {
+                    throw ValidationException::withMessages([
+                        'trade_ins' => ["IMEI Trade-In {$imei1} sudah terdaftar aktif di gudang."],
+                    ]);
+                }
+
+                $tiUnit = ProductUnit::create([
+                    'product_id' => $tiProduct->id,
+                    'imei_1' => $imei1,
+                    'imei_2' => ! empty($ti['imei_2']) ? $this->imeiLookup->normalize($ti['imei_2']) : null,
+                    'serial_number' => $ti['serial_number'] ?? null,
+                    'tac' => $imei1 && strlen($imei1) >= 8 ? substr($imei1, 0, 8) : null,
+                    'storage' => $ti['storage'] ?? null,
+                    'color' => $ti['color'] ?? null,
+                    'region_code' => $ti['region_code'] ?? null,
+                    'condition' => 'used',
+                    'battery_health' => $ti['battery_health'] ?? null,
+                    'cosmetic_grade' => $ti['cosmetic_grade'] ?? 'Grade A',
+                    'completeness' => $ti['completeness'] ?? null,
+                    'icloud_status' => $ti['icloud_status'] ?? 'Clean',
+                    'condition_notes' => $ti['condition_notes'] ?? 'Unit hasil tukar tambah kasir',
+                    'cost_price' => $agreedValue,
+                    'repair_cost' => 0,
+                    'selling_price' => isset($ti['selling_price']) && $ti['selling_price'] !== '' ? (float) $ti['selling_price'] : null,
+                    'branch' => $branch,
+                    'status' => 'available',
+                    'warranty_days' => $defaultWarranty,
+                ]);
+
+                if ($imei1 && $tiProduct->brand) {
+                    $this->imeiLookup->rememberTac($imei1, $tiProduct->brand->name, $tiProduct->deviceSeries?->name ?? $tiProduct->name);
+                }
+
+                TradeIn::create([
+                    'sale_id' => $sale->id,
+                    'product_unit_id' => $tiUnit->id,
+                    'agreed_value' => $agreedValue,
+                    'notes' => $ti['notes'] ?? null,
+                ]);
+
+                $tradeInAmount += $agreedValue;
+                $productsToSync[$tiProduct->id] = $tiProduct;
+            }
+
+            if ($tradeInAmount > $totalAmount) {
+                throw ValidationException::withMessages([
+                    'trade_ins' => ['Nilai tukar tambah tidak boleh melebihi total penjualan.'],
+                ]);
+            }
+
+            $netAfterTradeIn = round($totalAmount - $tradeInAmount, 2);
+            $paidAmount = $netAfterTradeIn;
+            $adminFee = 0.0;
+            $totalReceivable = 0.0;
+
+            if ($paymentType === 'installment') {
+                $inst = $data['installment'] ?? [];
+                $dpAmount = round(max(0, (float) ($inst['dp_amount'] ?? 0)), 2);
+                $tenorMonths = max(1, (int) ($inst['tenor_months'] ?? 3));
+                $adminFee = round(max(0, (float) ($inst['admin_fee'] ?? 0)), 2);
+
+                if ($dpAmount > $netAfterTradeIn) {
+                    throw ValidationException::withMessages([
+                        'installment.dp_amount' => ['DP tidak boleh melebihi sisa tagihan.'],
+                    ]);
+                }
+
+                $financedPrincipal = round($netAfterTradeIn - $dpAmount, 2);
+                $totalReceivable = round($financedPrincipal + $adminFee, 2);
+                $monthlyAmount = round($totalReceivable / $tenorMonths, 2);
+                $paidAmount = $dpAmount;
+
+                InstallmentPlan::create([
+                    'sale_id' => $sale->id,
+                    'customer_id' => $data['customer_id'],
+                    'total_sale_amount' => $totalAmount,
+                    'dp_amount' => $dpAmount,
+                    'financed_principal' => $financedPrincipal,
+                    'admin_fee' => $adminFee,
+                    'total_receivable' => $totalReceivable,
+                    'tenor_months' => $tenorMonths,
+                    'monthly_amount' => $monthlyAmount,
+                    'remaining_balance' => $totalReceivable,
+                    'start_date' => $dateStr,
+                    'next_due_date' => $totalReceivable > 0 ? $saleDate->copy()->addMonth()->toDateString() : null,
+                    'status' => $totalReceivable > 0 ? 'active' : 'completed',
+                    'notes' => $inst['notes'] ?? null,
+                ]);
+            }
+
+            $grossProfit = round($totalAmount + $adminFee - $totalCogs, 2);
+
+            $sale->update([
+                'subtotal' => round($subtotal, 2),
+                'discount_amount' => $discountAmount,
+                'trade_in_amount' => $tradeInAmount,
+                'total_amount' => $totalAmount,
+                'paid_amount' => $paidAmount,
+                'total_cogs' => round($totalCogs, 2),
+                'gross_profit' => $grossProfit,
+            ]);
+
+            foreach ($productsToSync as $prod) {
+                $this->inventorySync->syncProductStock($prod);
+            }
+
+            // Post strictly balanced double-entry accounting journal
+            $journalLines = [];
+            if ($paidAmount > 0) {
+                $journalLines[] = ['account_id' => $account->id, 'debit' => $paidAmount, 'memo' => "Penerimaan {$sale->invoice_number}"];
+            }
+            if ($tradeInAmount > 0) {
+                $journalLines[] = ['code' => '1201', 'debit' => $tradeInAmount, 'memo' => "Stok masuk trade-in {$sale->invoice_number}"];
+            }
+            if ($discountAmount > 0) {
+                $journalLines[] = ['code' => '4003', 'debit' => $discountAmount, 'memo' => "Diskon {$sale->invoice_number}"];
+            }
+            if ($totalReceivable > 0) {
+                $journalLines[] = ['code' => '1101', 'debit' => $totalReceivable, 'memo' => "Piutang cicilan {$sale->invoice_number}"];
+            }
+            if ($subtotal > 0) {
+                $journalLines[] = ['code' => '4001', 'credit' => $subtotal, 'memo' => "Penjualan {$sale->invoice_number}"];
+            }
+            if ($adminFee > 0) {
+                $journalLines[] = ['code' => '4002', 'credit' => $adminFee, 'memo' => "Admin cicilan {$sale->invoice_number}"];
+            }
+            if ($totalCogs > 0) {
+                $journalLines[] = ['code' => '5001', 'debit' => $totalCogs, 'memo' => "HPP {$sale->invoice_number}"];
+                $journalLines[] = ['code' => '1201', 'credit' => $totalCogs, 'memo' => "Persediaan keluar {$sale->invoice_number}"];
+            }
+
+            if (! empty($journalLines)) {
+                $this->accounting->postJournal(
+                    $dateStr,
+                    "Penjualan POS {$sale->invoice_number}",
+                    $journalLines,
+                    Sale::class,
+                    $sale->id
+                );
+            }
+
+            return $sale->load(['customer', 'account', 'items.product', 'items.productUnit', 'tradeIns.productUnit.product', 'installmentPlan.payments']);
+        });
+    }
+
+    public function payInstallment(InstallmentPlan $plan, array $data): InstallmentPayment
+    {
+        return DB::transaction(function () use ($plan, $data) {
+            $plan = InstallmentPlan::with('sale')->lockForUpdate()->findOrFail($plan->id);
+            $amount = round((float) $data['amount'], 2);
+
+            if ($amount <= 0 || $amount > (float) $plan->remaining_balance) {
+                throw ValidationException::withMessages([
+                    'amount' => ['Nominal angsuran harus lebih dari 0 dan tidak melebihi sisa tagihan.'],
+                ]);
+            }
+
+            $paymentDate = $data['payment_date'] ?? now()->toDateString();
+            $nextNumber = $plan->payments()->count() + 1;
+
+            $payment = InstallmentPayment::create([
+                'installment_plan_id' => $plan->id,
+                'installment_number' => $nextNumber,
+                'payment_date' => $paymentDate,
+                'amount' => $amount,
+                'account_id' => $data['account_id'],
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            $newRemaining = round(max(0, (float) $plan->remaining_balance - $amount), 2);
+            $isCompleted = $newRemaining <= 0;
+
+            $plan->update([
+                'remaining_balance' => $newRemaining,
+                'status' => $isCompleted ? 'completed' : 'active',
+                'next_due_date' => $isCompleted
+                    ? null
+                    : ($plan->next_due_date ? $plan->next_due_date->copy()->addMonth()->toDateString() : Carbon::parse($paymentDate)->addMonth()->toDateString()),
+            ]);
+
+            $invoiceNo = $plan->sale?->invoice_number ?? "PLAN-{$plan->id}";
+            $this->accounting->postJournal(
+                $paymentDate,
+                "Pembayaran Cicilan ke-{$nextNumber} ({$invoiceNo})",
+                [
+                    ['account_id' => $data['account_id'], 'debit' => $amount, 'memo' => "Angsuran {$invoiceNo}"],
+                    ['code' => '1101', 'credit' => $amount, 'memo' => "Pelunasan piutang {$invoiceNo}"],
+                ],
+                InstallmentPayment::class,
+                $payment->id
+            );
+
+            return $payment->load('account');
+        });
+    }
+
+    public function processReturn(Sale $sale, array $data): SaleReturn
+    {
+        return DB::transaction(function () use ($sale, $data) {
+            $sale = Sale::with('items')->lockForUpdate()->findOrFail($sale->id);
+            $saleItem = SaleItem::where('sale_id', $sale->id)->findOrFail($data['sale_item_id']);
+            $returnType = $data['return_type'];
+            $returnedAt = now();
+            $dateStr = $returnedAt->toDateString();
+
+            $returnedUnit = $saleItem->product_unit_id
+                ? ProductUnit::lockForUpdate()->find($saleItem->product_unit_id)
+                : null;
+
+            if ($returnedUnit && $returnedUnit->status !== 'sold') {
+                throw ValidationException::withMessages([
+                    'sale_item_id' => ['Unit pada item ini sudah pernah diretur atau tidak berstatus sold.'],
+                ]);
+            }
+
+            $restock = (bool) ($data['restock'] ?? true);
+            $refundAmount = $returnType === 'refund'
+                ? round(min((float) $saleItem->subtotal, max(0, (float) ($data['refund_amount'] ?? $saleItem->subtotal))), 2)
+                : 0.0;
+
+            $replacementUnit = null;
+            if ($returnType === 'exchange') {
+                $replacementUnit = ProductUnit::with('product')->lockForUpdate()->findOrFail($data['replacement_unit_id']);
+                if ($replacementUnit->status !== 'available') {
+                    throw ValidationException::withMessages([
+                        'replacement_unit_id' => ['Unit pengganti tidak berstatus available.'],
+                    ]);
+                }
+            }
+
+            if ($returnedUnit) {
+                $returnedUnit->update([
+                    'status' => $restock ? 'available' : 'returned',
+                    'sold_at' => null,
+                    'warranty_until' => null,
+                ]);
+                $this->inventorySync->syncProductStock($returnedUnit->product);
+            } else {
+                $prod = Product::lockForUpdate()->findOrFail($saleItem->product_id);
+                if ($restock && ! $prod->is_serialized) {
+                    if ($sale->branch === 'room281') {
+                        $prod->stock_room281 += $saleItem->qty;
+                    } else {
+                        $prod->stock_room330 += $saleItem->qty;
+                    }
+                    $prod->save();
+                    $this->inventorySync->syncProductStock($prod);
+                }
+            }
+
+            $accountId = $data['account_id'] ?? $sale->account_id ?? $this->accounting->cashAccountForBranch($sale->branch)->id;
+
+            if ($returnType === 'exchange' && $replacementUnit) {
+                $replacementUnit->update([
+                    'status' => 'sold',
+                    'sold_at' => $returnedAt,
+                    'warranty_days' => $saleItem->warranty_days,
+                    'warranty_until' => $saleItem->warranty_until,
+                ]);
+                $this->inventorySync->syncProductStock($replacementUnit->product);
+
+                $oldCogs = (float) $saleItem->unit_cogs;
+                $newCogs = $replacementUnit->total_cost;
+                $cogsDiff = round($newCogs - $oldCogs, 2);
+
+                if (abs($cogsDiff) >= 0.01) {
+                    $lines = $cogsDiff > 0
+                        ? [
+                            ['code' => '5001', 'debit' => $cogsDiff, 'memo' => "Selisih HPP tukar unit {$sale->invoice_number}"],
+                            ['code' => '1201', 'credit' => $cogsDiff, 'memo' => "Selisih persediaan tukar unit {$sale->invoice_number}"],
+                        ]
+                        : [
+                            ['code' => '1201', 'debit' => abs($cogsDiff), 'memo' => "Selisih persediaan tukar unit {$sale->invoice_number}"],
+                            ['code' => '5001', 'credit' => abs($cogsDiff), 'memo' => "Selisih HPP tukar unit {$sale->invoice_number}"],
+                        ];
+                    $this->accounting->postJournal($dateStr, "Tukar Unit Garansi {$sale->invoice_number}", $lines, Sale::class, $sale->id);
+                }
+            }
+
+            $saleReturn = SaleReturn::create([
+                'sale_id' => $sale->id,
+                'sale_item_id' => $saleItem->id,
+                'product_unit_id' => $returnedUnit?->id,
+                'return_type' => $returnType,
+                'reason' => $data['reason'],
+                'refund_amount' => $refundAmount,
+                'account_id' => $returnType === 'refund' ? $accountId : null,
+                'replacement_unit_id' => $replacementUnit?->id,
+                'returned_at' => $returnedAt,
+            ]);
+
+            if ($returnType === 'refund') {
+                $installmentPlan = $sale->payment_type === 'installment'
+                    ? InstallmentPlan::where('sale_id', $sale->id)->lockForUpdate()->first()
+                    : null;
+                $unpaidReceivable = $installmentPlan && (float) $installmentPlan->remaining_balance > 0
+                    ? round((float) $installmentPlan->remaining_balance, 2)
+                    : 0.0;
+
+                if ($installmentPlan) {
+                    $installmentPlan->update([
+                        'remaining_balance' => 0,
+                        'status' => 'cancelled',
+                        'next_due_date' => null,
+                    ]);
+                }
+
+                $journalLines = [];
+                if ($refundAmount > 0) {
+                    $journalLines[] = ['code' => '4003', 'debit' => $refundAmount, 'memo' => "Retur penjualan {$sale->invoice_number}"];
+                    $journalLines[] = ['account_id' => $accountId, 'credit' => $refundAmount, 'memo' => "Refund kas {$sale->invoice_number}"];
+                }
+                if ($unpaidReceivable > 0) {
+                    $journalLines[] = ['code' => '4003', 'debit' => $unpaidReceivable, 'memo' => "Pembatalan sisa piutang cicilan {$sale->invoice_number}"];
+                    $journalLines[] = ['code' => '1101', 'credit' => $unpaidReceivable, 'memo' => "Tutup piutang cicilan {$sale->invoice_number}"];
+                }
+                if ($restock && (float) $saleItem->unit_cogs > 0) {
+                    $cogsBack = round((float) $saleItem->unit_cogs * ($returnedUnit ? 1 : $saleItem->qty), 2);
+                    $journalLines[] = ['code' => '1201', 'debit' => $cogsBack, 'memo' => "Persediaan retur {$sale->invoice_number}"];
+                    $journalLines[] = ['code' => '5001', 'credit' => $cogsBack, 'memo' => "Pembalikan HPP retur {$sale->invoice_number}"];
+                }
+                if (! empty($journalLines)) {
+                    $this->accounting->postJournal($dateStr, "Retur Refund {$sale->invoice_number}", $journalLines, SaleReturn::class, $saleReturn->id);
+                }
+
+                $sale->update(['status' => 'refunded']);
+            }
+
+            return $saleReturn->load(['productUnit', 'replacementUnit', 'account']);
+        });
+    }
+}

@@ -15,6 +15,9 @@ class DatabaseSeeder extends Seeder
             TestimonialSeeder::class,
             FaqSeeder::class,
             ProductSeeder::class,
+            AccountSeeder::class,
+            BrandAndSeriesSeeder::class,
+            TacDeviceSeeder::class,
         ]);
     }
 }

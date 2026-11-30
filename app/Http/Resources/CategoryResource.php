@@ -17,6 +17,10 @@ class CategoryResource extends JsonResource
             'order' => $this->order,
             'is_active' => $this->is_active,
             'products_count' => $this->whenCounted('products'),
+            'total_products_count' => $this->when(
+                array_key_exists('total_products_count', $this->resource->getAttributes()),
+                fn () => (int) $this->total_products_count
+            ),
         ];
     }
 }

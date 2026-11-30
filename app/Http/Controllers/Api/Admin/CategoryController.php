@@ -7,15 +7,21 @@ use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use App\Services\InventorySyncService;
 use Illuminate\Support\Facades\Cache;
 
 class CategoryController extends Controller
 {
-    public function index()
+    public function index(InventorySyncService $inventorySync)
     {
+        $counts = $inventorySync->availableInventoryCountsByColumn('category_id');
         $categories = Category::withCount('products')
             ->orderBy('order')
-            ->get();
+            ->get()
+            ->each(fn (Category $category) => $category->setAttribute(
+                'total_products_count',
+                $counts[$category->id] ?? 0
+            ));
 
         return CategoryResource::collection($categories);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,12 +16,18 @@ class Product extends Model
 
     protected $fillable = [
         'category_id',
+        'brand_id',
+        'device_series_id',
         'name',
         'slug',
         'description',
         'price',
+        'cost_price',
         'condition',
+        'is_serialized',
         'stock',
+        'stock_room330',
+        'stock_room281',
         'is_featured',
         'is_active',
         'branch',
@@ -31,7 +38,11 @@ class Product extends Model
 
     protected $casts = [
         'price' => 'decimal:2',
+        'cost_price' => 'decimal:2',
         'stock' => 'integer',
+        'stock_room330' => 'integer',
+        'stock_room281' => 'integer',
+        'is_serialized' => 'boolean',
         'is_featured' => 'boolean',
         'is_active' => 'boolean',
     ];
@@ -56,9 +67,50 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    public function deviceSeries(): BelongsTo
+    {
+        return $this->belongsTo(DeviceSeries::class);
+    }
+
+    public function units(): HasMany
+    {
+        return $this->hasMany(ProductUnit::class);
+    }
+
+    public function saleItems(): HasMany
+    {
+        return $this->hasMany(SaleItem::class);
+    }
+
+    public function availableUnits(): HasMany
+    {
+        return $this->hasMany(ProductUnit::class)->where('status', 'available');
+    }
+
     public function images(): HasMany
     {
+        return $this->hasMany(ProductImage::class)->whereNull('product_unit_id')->orderBy('order');
+    }
+
+    public function allImages(): HasMany
+    {
         return $this->hasMany(ProductImage::class)->orderBy('order');
+    }
+
+    // ── Scopes ──
+
+    /**
+     * Scope products visible on public storefronts (active product in an active category).
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query->where('is_active', true)
+            ->whereHas('category', fn (Builder $q) => $q->where('is_active', true));
     }
 
     // ── Accessors ──

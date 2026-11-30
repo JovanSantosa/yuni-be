@@ -35,6 +35,9 @@ class UpdateSettingRequest extends FormRequest
             'stat_branches' => ['nullable', 'string', 'max:50'],
             'low_stock_threshold' => ['nullable', 'integer', 'min:1'],
             'idr_exchange_rate' => ['nullable', 'numeric', 'min:0'],
+            'default_warranty_days' => ['nullable', 'integer', 'min:0'],
+            'imei_api_provider' => ['nullable', 'string', 'max:50'],
+            'imei_api_key' => ['nullable', 'string', 'max:255'],
             'meta_title' => ['nullable'],
             'meta_description' => ['nullable'],
         ];
