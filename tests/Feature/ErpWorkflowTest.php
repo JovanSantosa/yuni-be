@@ -714,4 +714,51 @@ class ErpWorkflowTest extends TestCase
             ->assertJsonPath('data.purchase_date', '2026-11-30')
             ->assertJsonPath('data.due_date', '2026-12-30');
     }
+
+    public function test_customer_photo_with_arc_upload_replace_and_remove(): void
+    {
+        $this->actAsAdmin();
+        Storage::fake('public');
+
+        // 1. Create customer with ARC selfie photo
+        $createRes = $this->post('/api/admin/customers', [
+            'name' => 'Siti ARC',
+            'phone' => '0912345678',
+            'whatsapp' => '0912345678',
+            'id_number' => 'FA12345678',
+            'address' => 'Taichung',
+            'photo' => UploadedFile::fake()->image('selfie-arc.jpg', 800, 600),
+        ], ['Accept' => 'application/json']);
+
+        $createRes->assertStatus(201);
+        $customerId = $createRes->json('data.id');
+        $firstPath = $createRes->json('data.photo_path');
+        $this->assertNotEmpty($firstPath);
+        $this->assertNotEmpty($createRes->json('data.photo_url'));
+        Storage::disk('public')->assertExists($firstPath);
+
+        // 2. Replace customer photo via POST + _method=PUT
+        $replaceRes = $this->post("/api/admin/customers/{$customerId}", [
+            '_method' => 'PUT',
+            'name' => 'Siti ARC Updated',
+            'photo' => UploadedFile::fake()->image('selfie-arc-2.png', 900, 700),
+        ], ['Accept' => 'application/json']);
+
+        $replaceRes->assertStatus(200);
+        $secondPath = $replaceRes->json('data.photo_path');
+        $this->assertNotEquals($firstPath, $secondPath);
+        Storage::disk('public')->assertMissing($firstPath);
+        Storage::disk('public')->assertExists($secondPath);
+
+        // 3. Remove customer photo explicitly
+        $removeRes = $this->post("/api/admin/customers/{$customerId}", [
+            '_method' => 'PUT',
+            'remove_photo' => '1',
+        ], ['Accept' => 'application/json']);
+
+        $removeRes->assertStatus(200)
+            ->assertJsonPath('data.photo_path', null)
+            ->assertJsonPath('data.photo_url', null);
+        Storage::disk('public')->assertMissing($secondPath);
+    }
 }
