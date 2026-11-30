@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\DeviceSeriesController as AdminDeviceSeriesController;
 use App\Http\Controllers\Api\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Api\Admin\FinanceController;
+use App\Http\Controllers\Api\Admin\GoogleSheetsController;
 use App\Http\Controllers\Api\Admin\ImeiController;
 use App\Http\Controllers\Api\Admin\InstallmentController;
 use App\Http\Controllers\Api\Admin\PosController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Api\PublicApi\CategoryController;
 use App\Http\Controllers\Api\PublicApi\FaqController;
 use App\Http\Controllers\Api\PublicApi\ProductController;
 use App\Http\Controllers\Api\PublicApi\SettingController;
+use App\Http\Controllers\Api\PublicApi\SheetMediaController;
 use App\Http\Controllers\Api\PublicApi\TestimonialController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +40,9 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/testimonials', [TestimonialController::class, 'index']);
     Route::get('/faqs', [FaqController::class, 'index']);
 });
+
+// Signed JPEG transcode route for Google Sheets =IMAGE() cells
+Route::middleware('throttle:300,1')->get('/media/sheet-image', [SheetMediaController::class, 'show']);
 
 // ── Auth Routes ──
 Route::post('/login', [AuthController::class, 'login']);
@@ -55,7 +60,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
 
     // ── Admin Routes ──
-    Route::prefix('admin')->group(function () {
+    Route::prefix('admin')->middleware(\App\Http\Middleware\AutoSyncGoogleSheets::class)->group(function () {
         Route::put('/profile/password', [AuthController::class, 'updatePassword']);
         Route::get('/dashboard', [DashboardController::class, 'index']);
 
@@ -133,6 +138,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/settings', [AdminSettingController::class, 'index']);
         Route::put('/settings', [AdminSettingController::class, 'update']);
         Route::post('/settings/upload-image', [AdminSettingController::class, 'uploadImage']);
+
+        // Google Sheets Sync & Excel Export
+        Route::get('/google-sheets/status', [GoogleSheetsController::class, 'status']);
+        Route::post('/google-sheets/config', [GoogleSheetsController::class, 'saveConfig']);
+        Route::post('/google-sheets/test', [GoogleSheetsController::class, 'testConnection']);
+        Route::post('/google-sheets/sync', [GoogleSheetsController::class, 'syncNow']);
+        Route::get('/google-sheets/export-excel', [GoogleSheetsController::class, 'exportExcel']);
 
         // Testimonials
         Route::get('/testimonials', [AdminTestimonialController::class, 'index']);
