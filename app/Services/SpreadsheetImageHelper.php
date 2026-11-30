@@ -30,7 +30,20 @@ class SpreadsheetImageHelper
     }
 
     /**
-     * Build a signed JPEG conversion URL suitable for Google Sheets =IMAGE() formulas.
+     * Normalize incoming path (strip optional transcoding .jpg suffix appended for Google Sheets =IMAGE() URLs).
+     */
+    public function normalizePath(string $path): string
+    {
+        $trimmed = ltrim($path, '/');
+        if (preg_match('#\.(webp|png|jpeg|jpg|gif)\.jpg$#i', $trimmed)) {
+            return substr($trimmed, 0, -4);
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Build a signed clean .jpg URL suitable for Google Sheets =IMAGE() formulas without query strings.
      */
     public function buildSignedJpegUrl(?string $pathOrUrl): string
     {
@@ -47,12 +60,9 @@ class SpreadsheetImageHelper
         }
 
         $baseUrl = rtrim((string) config('app.url'), '/');
+        $sig = $this->signatureFor($pathOrUrl);
 
-        return $baseUrl
-            . '/api/media/sheet-image?path='
-            . rawurlencode($pathOrUrl)
-            . '&sig='
-            . $this->signatureFor($pathOrUrl);
+        return "{$baseUrl}/api/media/sheet-image/{$sig}/{$pathOrUrl}.jpg";
     }
 
     /**

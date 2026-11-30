@@ -224,21 +224,23 @@ class GoogleSheetsSyncTest extends TestCase
         $this->assertSame('Budi Santoso', $customerSheet['values'][1][1]);
         $this->assertStringContainsString('customers/customer_test.webp', (string) $customerSheet['values'][1][6]);
 
-        // Verify =IMAGE(...) formulas were dispatched via USER_ENTERED on photo columns
+        // Verify =IMAGE(...) formulas were dispatched via USER_ENTERED on photo columns (clean .jpg URL, locale-safe single arg)
         $this->assertNotNull($capturedFormulaBatch);
         $custFormulaRange = collect($capturedFormulaBatch['data'])->firstWhere('range', "'14_Pelanggan'!F2:F2");
         $this->assertNotNull($custFormulaRange);
         $formula = (string) $custFormulaRange['values'][0][0];
         $this->assertStringStartsWith('=IMAGE("', $formula);
-        $this->assertStringContainsString('/api/media/sheet-image?path=customers%2Fcustomer_test.webp&sig=', $formula);
+        $this->assertStringEndsWith('/customers/customer_test.webp.jpg")', $formula);
 
-        // Extract signed image URL from formula and test JPEG transcode route + tamper guard
-        preg_match('/=IMAGE\("([^"]+)"/', $formula, $m);
-        $signedPathAndQuery = parse_url($m[1], PHP_URL_PATH) . '?' . parse_url($m[1], PHP_URL_QUERY);
-        $imgRes = $this->get($signedPathAndQuery);
+        // Extract signed .jpg image URL from formula and test JPEG transcode route + tamper guard
+        preg_match('/=IMAGE\("([^"]+)"\)/', $formula, $m);
+        $signedPath = (string) parse_url($m[1], PHP_URL_PATH);
+        $imgRes = $this->get($signedPath);
         $imgRes->assertStatus(200)
             ->assertHeader('Content-Type', 'image/jpeg');
 
+        $this->get('/api/media/sheet-image/invalid/customers/customer_test.webp.jpg')
+            ->assertStatus(403);
         $this->get('/api/media/sheet-image?path=customers/customer_test.webp&sig=invalid')
             ->assertStatus(403);
 

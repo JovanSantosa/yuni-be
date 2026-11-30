@@ -978,7 +978,7 @@ class GoogleSheetsSyncService
         }
 
         $jpegUrl = $this->imageHelper->buildSignedJpegUrl($source);
-        $formula = $jpegUrl !== '' ? '=IMAGE("' . str_replace('"', '""', $jpegUrl) . '", 1)' : '';
+        $formula = $jpegUrl !== '' ? '=IMAGE("' . str_replace('"', '""', $jpegUrl) . '")' : '';
 
         return [
             'formula' => $formula,

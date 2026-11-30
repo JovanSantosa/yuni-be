@@ -41,8 +41,11 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/faqs', [FaqController::class, 'index']);
 });
 
-// Signed JPEG transcode route for Google Sheets =IMAGE() cells
-Route::middleware('throttle:300,1')->get('/media/sheet-image', [SheetMediaController::class, 'show']);
+// Signed JPEG transcode routes for Google Sheets =IMAGE() cells (path-based .jpg & query fallback)
+Route::middleware('throttle:300,1')->group(function () {
+    Route::get('/media/sheet-image', [SheetMediaController::class, 'show']);
+    Route::get('/media/sheet-image/{sig}/{path}', [SheetMediaController::class, 'show'])->where('path', '.*');
+});
 
 // ── Auth Routes ──
 Route::post('/login', [AuthController::class, 'login']);
