@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Banner;
 use App\Models\ProductImage;
+use App\Observers\ActivityModelObserver;
 use App\Observers\BannerObserver;
 use App\Observers\ProductImageObserver;
 use Dedoc\Scramble\Scramble;
@@ -22,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
     {
         ProductImage::observe(ProductImageObserver::class);
         Banner::observe(BannerObserver::class);
+
+        foreach (array_keys(ActivityModelObserver::OBSERVED_MODELS) as $modelClass) {
+            $modelClass::observe(ActivityModelObserver::class);
+        }
 
         Scramble::configure()
             ->withDocumentTransformers(function (OpenApi $openApi) {

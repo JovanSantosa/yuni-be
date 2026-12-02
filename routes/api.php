@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\AuthController;
 use App\Http\Controllers\Api\Admin\BannerController as AdminBannerController;
 use App\Http\Controllers\Api\Admin\BrandController as AdminBrandController;
@@ -169,5 +170,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/faqs', [AdminFaqController::class, 'store']);
         Route::put('/faqs/{faq}', [AdminFaqController::class, 'update']);
         Route::delete('/faqs/{faq}', [AdminFaqController::class, 'destroy']);
+
+        // Activity Logs (Read-only Audit Trail)
+        Route::get('/activity-logs', [ActivityLogController::class, 'index']);
     });
 });

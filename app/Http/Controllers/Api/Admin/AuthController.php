@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function login(Request $request)
+    public function login(Request $request, ActivityLogger $logger)
     {
         $request->validate([
             'email' => ['required', 'email'],
@@ -17,6 +18,14 @@ class AuthController extends Controller
         ]);
 
         if (! Auth::attempt($request->only('email', 'password'))) {
+            $logger->log(
+                module: 'auth',
+                action: 'login_failed',
+                description: "Percobaan login gagal untuk {$request->email}",
+                subjectLabel: (string) $request->email,
+                properties: ['attempted_email' => (string) $request->email],
+            );
+
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -24,6 +33,15 @@ class AuthController extends Controller
 
         $user = Auth::user();
         $token = $user->createToken('auth')->plainTextToken;
+
+        $logger->log(
+            module: 'auth',
+            action: 'login',
+            description: "{$user->name} berhasil login ke sistem",
+            subject: $user,
+            subjectLabel: $user->email,
+            actor: $user,
+        );
 
         return response()->json([
             'token' => $token,
@@ -35,9 +53,19 @@ class AuthController extends Controller
         ]);
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request, ActivityLogger $logger)
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        $logger->log(
+            module: 'auth',
+            action: 'logout',
+            description: "{$user->name} logout dari sistem",
+            subject: $user,
+            subjectLabel: $user->email,
+            actor: $user,
+        );
+
+        $user->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Logged out successfully.']);
     }
@@ -53,7 +81,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function updatePassword(Request $request)
+    public function updatePassword(Request $request, ActivityLogger $logger)
     {
         $request->validate([
             'current_password' => ['required'],
@@ -70,6 +98,15 @@ class AuthController extends Controller
 
         $user->password = \Illuminate\Support\Facades\Hash::make($request->new_password);
         $user->save();
+
+        $logger->log(
+            module: 'auth',
+            action: 'password_changed',
+            description: "{$user->name} mengubah password akun",
+            subject: $user,
+            subjectLabel: $user->email,
+            actor: $user,
+        );
 
         return response()->json(['message' => 'Password berhasil diperbarui.']);
     }

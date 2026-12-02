@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\ActivityLogger;
 use App\Services\ExcelExportService;
 use App\Services\GoogleSheetsClient;
 use App\Services\GoogleSheetsSyncService;
@@ -109,10 +110,21 @@ class GoogleSheetsController extends Controller
         }
     }
 
-    public function syncNow(GoogleSheetsSyncService $syncService)
+    public function syncNow(GoogleSheetsSyncService $syncService, ActivityLogger $logger)
     {
         try {
             $result = $syncService->syncAll();
+
+            $logger->log(
+                module: 'system',
+                action: 'sheets_synced',
+                description: "Sinkronisasi manual Google Sheets ({$result['sheets_synced']} tab, {$result['total_rows']} baris)",
+                subjectLabel: $result['title'] ?? 'Google Sheets',
+                properties: [
+                    'sheets_synced' => $result['sheets_synced'] ?? 0,
+                    'total_rows' => $result['total_rows'] ?? 0,
+                ],
+            );
 
             return response()->json([
                 'message' => "Berhasil sinkronisasi {$result['sheets_synced']} tab ({$result['total_rows']} baris) ke \"{$result['title']}\".",
@@ -125,9 +137,16 @@ class GoogleSheetsController extends Controller
         }
     }
 
-    public function exportExcel(ExcelExportService $excelExport)
+    public function exportExcel(ExcelExportService $excelExport, ActivityLogger $logger)
     {
         $path = $excelExport->exportFullWorkbook();
+
+        $logger->log(
+            module: 'system',
+            action: 'excel_exported',
+            description: 'Mengunduh backup lengkap Excel (.xlsx)',
+            subjectLabel: basename($path),
+        );
         $filename = 'YuniCounter-ERP-' . now('Asia/Taipei')->format('Y-m-d_His') . '.xlsx';
 
         return response()->download($path, $filename, [
