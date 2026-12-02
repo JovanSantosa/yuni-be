@@ -13,7 +13,7 @@ class CustomerController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Customer::withCount(['sales', 'installmentPlans']);
+        $query = Customer::withCount(['sales', 'installmentPlans', 'serviceOrders']);
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -63,9 +63,14 @@ class CustomerController extends Controller
 
     public function destroy(Customer $customer)
     {
-        if ($customer->sales()->exists() || $customer->installmentPlans()->exists() || $customer->purchases()->exists()) {
+        if (
+            $customer->sales()->exists()
+            || $customer->installmentPlans()->exists()
+            || $customer->purchases()->exists()
+            || $customer->serviceOrders()->exists()
+        ) {
             return response()->json([
-                'message' => 'Tidak bisa hapus pelanggan yang masih memiliki riwayat transaksi, buyback, atau cicilan.',
+                'message' => 'Tidak bisa hapus pelanggan yang masih memiliki riwayat transaksi, servis, buyback, atau cicilan.',
             ], 422);
         }
 

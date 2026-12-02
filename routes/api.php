@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\Admin\PosController;
 use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\Admin\ProductUnitController;
 use App\Http\Controllers\Api\Admin\PurchaseController;
+use App\Http\Controllers\Api\Admin\ServiceOrderController;
 use App\Http\Controllers\Api\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Api\Admin\SupplierController as AdminSupplierController;
 use App\Http\Controllers\Api\Admin\TestimonialController as AdminTestimonialController;
@@ -117,6 +118,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/installments', [InstallmentController::class, 'index']);
         Route::get('/installments/{installment}', [InstallmentController::class, 'show']);
         Route::post('/installments/{installment}/pay', [InstallmentController::class, 'pay']);
+
+        // Customer Phone Service Orders
+        Route::get('/services', [ServiceOrderController::class, 'index']);
+        Route::post('/services', [ServiceOrderController::class, 'store']);
+        Route::get('/services/{serviceOrder}', [ServiceOrderController::class, 'show']);
+        Route::put('/services/{serviceOrder}', [ServiceOrderController::class, 'update']);
+        Route::post('/services/{serviceOrder}/payments', [ServiceOrderController::class, 'storePayment']);
+        Route::delete('/services/{serviceOrder}', [ServiceOrderController::class, 'destroy']);
 
         // Finance, Capital, Cash Drawers & Accounting Reports
         Route::get('/accounts', [FinanceController::class, 'accounts']);

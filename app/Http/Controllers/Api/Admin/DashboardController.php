@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Models\ServicePayment;
 use App\Models\Setting;
 use App\Services\AccountingService;
 use App\Services\InventorySyncService;
@@ -26,6 +27,7 @@ class DashboardController extends Controller
         $todaySales = (float) Sale::where('status', 'completed')
             ->whereDate('sale_date', $today)
             ->sum('total_amount');
+        $todayServicePayments = (float) ServicePayment::whereDate('payment_date', $today)->sum('amount');
 
         $monthPnl = $accounting->getProfitAndLoss($monthStart, $monthEnd);
 
@@ -47,7 +49,7 @@ class DashboardController extends Controller
                 // ERP Metrics (TWD)
                 'available_units_count' => ProductUnit::where('status', 'available')->count(),
                 'inventory_asset_value' => $inventorySync->totalInventoryValuation(),
-                'today_revenue' => round($todaySales, 2),
+                'today_revenue' => round($todaySales + $todayServicePayments, 2),
                 'month_revenue' => $monthPnl['revenue']['net_revenue'],
                 'month_gross_profit' => $monthPnl['gross_profit'],
                 'month_net_profit' => $monthPnl['net_profit'],

@@ -14,7 +14,7 @@ class AccountingService
 {
     public function ensureSystemAccounts(): void
     {
-        if (Account::count() === 0) {
+        if (! Account::where('code', '1001')->exists() || ! Account::where('code', '4004')->exists()) {
             (new AccountSeeder())->run();
         }
     }
@@ -164,9 +164,10 @@ class AccountingService
 
         $salesRevenue = (float) ($balances->firstWhere('code', '4001')['balance'] ?? 0);
         $installmentFeeRevenue = (float) ($balances->firstWhere('code', '4002')['balance'] ?? 0);
+        $serviceRevenue = (float) ($balances->firstWhere('code', '4004')['balance'] ?? 0);
         $salesDiscountAndReturn = (float) ($balances->firstWhere('code', '4003')['balance'] ?? 0);
 
-        $netRevenue = round($salesRevenue + $installmentFeeRevenue - $salesDiscountAndReturn, 2);
+        $netRevenue = round($salesRevenue + $installmentFeeRevenue + $serviceRevenue - $salesDiscountAndReturn, 2);
         $cogs = round((float) ($balances->firstWhere('code', '5001')['balance'] ?? 0), 2);
         $grossProfit = round($netRevenue - $cogs, 2);
 
@@ -182,6 +183,7 @@ class AccountingService
             'revenue' => [
                 'sales' => $salesRevenue,
                 'installment_fees' => $installmentFeeRevenue,
+                'service_revenue' => $serviceRevenue,
                 'discounts_and_returns' => $salesDiscountAndReturn,
                 'net_revenue' => $netRevenue,
             ],

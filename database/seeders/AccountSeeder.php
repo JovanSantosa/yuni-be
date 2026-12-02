@@ -30,6 +30,7 @@ class AccountSeeder extends Seeder
             ['code' => '4001', 'name' => 'Pendapatan Penjualan', 'type' => 'revenue', 'subtype' => 'sales', 'branch' => null],
             ['code' => '4002', 'name' => 'Pendapatan Admin & Bunga Cicilan', 'type' => 'revenue', 'subtype' => 'other_income', 'branch' => null],
             ['code' => '4003', 'name' => 'Diskon & Retur Penjualan', 'type' => 'revenue', 'subtype' => 'contra_revenue', 'branch' => null],
+            ['code' => '4004', 'name' => 'Pendapatan Jasa Servis', 'type' => 'revenue', 'subtype' => 'service', 'branch' => null],
 
             // COGS & Expenses
             ['code' => '5001', 'name' => 'Harga Pokok Penjualan (HPP)', 'type' => 'cogs', 'subtype' => 'cogs', 'branch' => null],

@@ -31,6 +31,11 @@ class Customer extends Model
         return $this->hasMany(Purchase::class);
     }
 
+    public function serviceOrders(): HasMany
+    {
+        return $this->hasMany(ServiceOrder::class);
+    }
+
     /**
      * Publicly accessible URL for the customer's verification photo (e.g., selfie with ARC).
      */

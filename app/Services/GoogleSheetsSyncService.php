@@ -17,6 +17,8 @@ use App\Models\PurchasePayment;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
+use App\Models\ServiceOrder;
+use App\Models\ServicePayment;
 use App\Models\Setting;
 use App\Models\StockTransfer;
 use App\Models\Supplier;
@@ -145,7 +147,7 @@ class GoogleSheetsSyncService
     }
 
     /**
-     * Build complete 20-tab dataset payload covering every ERP domain in full detail,
+     * Build complete 22-tab dataset payload covering every ERP domain in full detail,
      * including =IMAGE() formula columns and raw local paths for Excel physical embedding.
      *
      * @return array{
@@ -182,6 +184,8 @@ class GoogleSheetsSyncService
             '17_Beban_dan_Modal' => $this->buildExpenseAndCapitalRows(),
             '18_Laci_Kas' => $this->buildCashDrawerRows(),
             '19_Jurnal_Umum' => $this->buildJournalLineRows(),
+            '20_Servis_Pelanggan' => $this->buildServiceOrderRows(),
+            '21_Servis_Bayar' => $this->buildServicePaymentRows(),
         ];
 
         $imageColumns = [
@@ -242,6 +246,7 @@ class GoogleSheetsSyncService
             ['Status Neraca', $balanceSheet['is_balanced'] ? 'SEIMBANG (BALANCED)' : 'TIDAK SEIMBANG', 'Aktiva vs Kewajiban + Ekuitas'],
             ['Omset Penjualan (Bulan Ini)', (float) $pnlMonth['revenue']['sales'], "{$monthStart} s/d {$today}"],
             ['Pendapatan Admin/Bunga Cicilan', (float) $pnlMonth['revenue']['installment_fees'], "{$monthStart} s/d {$today}"],
+            ['Pendapatan Jasa Servis HP (Bulan Ini)', (float) ($pnlMonth['revenue']['service_revenue'] ?? 0), "{$monthStart} s/d {$today}"],
             ['Diskon & Retur Penjualan', (float) $pnlMonth['revenue']['discounts_and_returns'], "{$monthStart} s/d {$today}"],
             ['Omset Bersih (Bulan Ini)', (float) $pnlMonth['revenue']['net_revenue'], "{$monthStart} s/d {$today}"],
             ['HPP / Modal Terjual (Bulan Ini)', (float) $pnlMonth['cogs'], "{$monthStart} s/d {$today}"],
@@ -781,12 +786,12 @@ class GoogleSheetsSyncService
         $rows = [[
             'ID Pelanggan', 'Nama', 'No. HP', 'WhatsApp', 'No. ARC / Paspor',
             'Foto + ARC (Preview)', 'Link Foto Bersama ARC',
-            'Alamat', 'Total Transaksi Beli', 'Total Kontrak Cicilan', 'Catatan',
+            'Alamat', 'Total Transaksi Beli', 'Total Kontrak Cicilan', 'Catatan', 'Total Order Servis',
         ]];
         $formulas = [];
         $paths = [];
 
-        Customer::withCount(['sales', 'installmentPlans'])
+        Customer::withCount(['sales', 'installmentPlans', 'serviceOrders'])
             ->orderBy('name')
             ->chunk(200, function ($customers) use (&$rows, &$formulas, &$paths) {
                 foreach ($customers as $c) {
@@ -806,6 +811,7 @@ class GoogleSheetsSyncService
                         (int) ($c->sales_count ?? 0),
                         (int) ($c->installment_plans_count ?? 0),
                         (string) ($c->notes ?? ''),
+                        (int) ($c->service_orders_count ?? 0),
                     ];
                 }
             });
@@ -961,6 +967,84 @@ class GoogleSheetsSyncService
                             (string) ($line->memo ?? ''),
                         ];
                     }
+                }
+            });
+
+        return $rows;
+    }
+
+    private function buildServiceOrderRows(): array
+    {
+        $rows = [[
+            'No. Servis', 'Tanggal Masuk', 'Cabang', 'Pelanggan', 'No. HP/WA',
+            'Tipe Unit', 'IMEI / SN', 'Keterangan Servis', 'Status Pengerjaan',
+            'Status Bayar', 'Modal Servis (NT$)', 'Akun Kas Modal',
+            'Tagihan Jasa (NT$)', 'Sudah Dibayar (NT$)', 'Sisa Tagihan (NT$)',
+            'Estimasi Laba (NT$)', 'Note Akun/PIN', 'Tgl Selesai', 'Tgl Diambil', 'Catatan',
+        ]];
+
+        ServiceOrder::with([
+            'customer' => fn ($q) => $q->withTrashed(),
+            'costAccount',
+        ])
+            ->orderByDesc('received_at')
+            ->orderByDesc('id')
+            ->chunk(200, function ($orders) use (&$rows) {
+                foreach ($orders as $o) {
+                    $rows[] = [
+                        (string) $o->service_number,
+                        $this->fmtDateTime($o->received_at),
+                        (string) $o->branch,
+                        (string) ($o->customer?->name ?? '-'),
+                        (string) ($o->customer?->phone ?? $o->customer?->whatsapp ?? ''),
+                        (string) $o->device_type,
+                        (string) ($o->imei_or_sn ?? ''),
+                        (string) $o->service_description,
+                        (string) $o->status,
+                        (string) $o->payment_status,
+                        (float) $o->service_cost,
+                        (string) ($o->costAccount?->name ?? ''),
+                        (float) $o->service_fee,
+                        (float) $o->paid_amount,
+                        (float) $o->remaining_balance,
+                        (float) $o->estimated_profit,
+                        $o->account_security_note ? 'Tersimpan di Sistem' : '-',
+                        $this->fmtDateTime($o->completed_at),
+                        $this->fmtDateTime($o->picked_up_at),
+                        (string) ($o->notes ?? ''),
+                    ];
+                }
+            });
+
+        return $rows;
+    }
+
+    private function buildServicePaymentRows(): array
+    {
+        $rows = [[
+            'ID Bayar', 'No. Servis', 'Pelanggan', 'Tipe Unit',
+            'Tanggal Bayar', 'Nominal (NT$)', 'Metode', 'Akun Kas/Bank', 'Catatan',
+        ]];
+
+        ServicePayment::with([
+            'serviceOrder' => fn ($q) => $q->withTrashed()->with(['customer' => fn ($cq) => $cq->withTrashed()]),
+            'account',
+        ])
+            ->orderByDesc('payment_date')
+            ->orderByDesc('id')
+            ->chunk(200, function ($payments) use (&$rows) {
+                foreach ($payments as $p) {
+                    $rows[] = [
+                        (int) $p->id,
+                        (string) ($p->serviceOrder?->service_number ?? ''),
+                        (string) ($p->serviceOrder?->customer?->name ?? '-'),
+                        (string) ($p->serviceOrder?->device_type ?? ''),
+                        $this->fmtDate($p->payment_date),
+                        (float) $p->amount,
+                        (string) $p->payment_method,
+                        (string) ($p->account?->name ?? ''),
+                        (string) ($p->notes ?? ''),
+                    ];
                 }
             });
 

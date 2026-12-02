@@ -171,6 +171,22 @@ class GoogleSheetsSyncTest extends TestCase
             ],
         ])->assertStatus(201);
 
+        $this->postJson('/api/admin/services', [
+            'branch' => 'room330',
+            'customer_id' => $customer->id,
+            'device_type' => 'iPhone 15 Pro',
+            'imei_or_sn' => '354032840000099',
+            'service_description' => 'Ganti Baterai Original',
+            'account_security_note' => 'PIN: 1234',
+            'service_cost' => 800,
+            'cost_account_id' => $cashAcc->id,
+            'service_fee' => 2200,
+            'paid_amount' => 2200,
+            'payment_method' => 'cash',
+            'payment_account_id' => $cashAcc->id,
+            'status' => 'completed',
+        ])->assertStatus(201);
+
         $capturedRawBatch = null;
         $capturedFormulaBatch = null;
 
@@ -209,11 +225,20 @@ class GoogleSheetsSyncTest extends TestCase
         $syncRes = $this->postJson('/api/admin/google-sheets/sync');
         $syncRes->assertStatus(200)
             ->assertJsonPath('data.title', 'Yuni Counter ERP Master')
-            ->assertJsonPath('data.sheets_synced', 20);
+            ->assertJsonPath('data.sheets_synced', 22);
 
         $this->assertNotNull($capturedRawBatch);
         $this->assertSame('RAW', $capturedRawBatch['valueInputOption']);
-        $this->assertCount(20, $capturedRawBatch['data']);
+        $this->assertCount(22, $capturedRawBatch['data']);
+
+        $serviceSheet = collect($capturedRawBatch['data'])->firstWhere('range', "'20_Servis_Pelanggan'!A1");
+        $this->assertNotNull($serviceSheet);
+        $this->assertSame('iPhone 15 Pro', $serviceSheet['values'][1][5]);
+        $this->assertSame('Tersimpan di Sistem', $serviceSheet['values'][1][16]);
+
+        $servicePaySheet = collect($capturedRawBatch['data'])->firstWhere('range', "'21_Servis_Bayar'!A1");
+        $this->assertNotNull($servicePaySheet);
+        $this->assertEquals(2200.0, (float) $servicePaySheet['values'][1][5]);
 
         // Verify IMEI & ARC Customer link are present in RAW dataset
         $unitSheet = collect($capturedRawBatch['data'])->firstWhere('range', "'02_Unit_IMEI'!A1");
@@ -249,7 +274,7 @@ class GoogleSheetsSyncTest extends TestCase
         $excelRes->assertStatus(200);
         $tempXlsx = $excelRes->getFile()->getPathname();
         $workbook = \PhpOffice\PhpSpreadsheet\IOFactory::load($tempXlsx);
-        $this->assertSame(20, $workbook->getSheetCount());
+        $this->assertSame(22, $workbook->getSheetCount());
         $pelangganSheet = $workbook->getSheetByName('14_Pelanggan');
         $this->assertNotNull($pelangganSheet);
         $this->assertCount(1, $pelangganSheet->getDrawingCollection());
@@ -259,7 +284,7 @@ class GoogleSheetsSyncTest extends TestCase
         // Status endpoint reflects last sync metadata
         $this->getJson('/api/admin/google-sheets/status')
             ->assertStatus(200)
-            ->assertJsonPath('data.last_summary.sheets_synced', 20)
+            ->assertJsonPath('data.last_summary.sheets_synced', 22)
             ->assertJsonPath('data.last_error', '');
     }
 }
