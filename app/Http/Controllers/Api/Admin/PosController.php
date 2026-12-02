@@ -26,6 +26,15 @@ class PosController extends Controller
         if ($request->filled('payment_type') && $request->payment_type !== 'all') {
             $query->where('payment_type', $request->payment_type);
         }
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('start_date')) {
+            $query->whereDate('sale_date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('sale_date', '<=', $request->end_date);
+        }
         if ($request->filled('search')) {
             $s = trim($request->search);
             $query->where(function ($q) use ($s) {
@@ -34,9 +43,36 @@ class PosController extends Controller
             });
         }
 
-        return response()->json(
-            $query->orderByDesc('sale_date')->orderByDesc('id')->paginate(20)
-        );
+        $completedBase = (clone $query)->where('status', 'completed');
+        $totalRevenue = round((float) (clone $completedBase)->sum('total_amount'), 2);
+        $totalCogs = round((float) (clone $completedBase)->sum('total_cogs'), 2);
+        $grossProfit = round((float) (clone $completedBase)->sum('gross_profit'), 2);
+        $totalPaid = round((float) (clone $completedBase)->sum('paid_amount'), 2);
+        $totalDiscount = round((float) (clone $completedBase)->sum('discount_amount'), 2);
+        $completedCount = (clone $completedBase)->count();
+
+        $refundedBase = (clone $query)->where('status', 'refunded');
+        $refundedCount = (clone $refundedBase)->count();
+        $refundedAmount = round((float) (clone $refundedBase)->sum('total_amount'), 2);
+
+        $summary = [
+            'completed_count' => $completedCount,
+            'refunded_count' => $refundedCount,
+            'total_revenue' => $totalRevenue,
+            'total_cogs' => $totalCogs,
+            'gross_profit' => $grossProfit,
+            'total_paid' => $totalPaid,
+            'total_discount' => $totalDiscount,
+            'refunded_amount' => $refundedAmount,
+            'profit_margin' => $totalRevenue > 0 ? round(($grossProfit / $totalRevenue) * 100, 1) : 0.0,
+        ];
+
+        $perPage = max(1, min((int) ($request->per_page ?? 20), 100));
+        $paginated = $query->orderByDesc('sale_date')->orderByDesc('id')->paginate($perPage);
+
+        return response()->json(array_merge($paginated->toArray(), [
+            'summary' => $summary,
+        ]));
     }
 
     public function saleShow(Sale $sale)
