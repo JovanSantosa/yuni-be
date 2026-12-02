@@ -35,7 +35,7 @@ class ProductController extends Controller
             $query->where('is_serialized', filter_var($request->is_serialized, FILTER_VALIDATE_BOOLEAN));
         }
 
-        $perPage = min((int) ($request->per_page ?? 15), 100);
+        $perPage = max(1, min((int) ($request->per_page ?? 15), 100));
 
         return ProductResource::collection(
             $query->orderByDesc('created_at')->paginate($perPage)

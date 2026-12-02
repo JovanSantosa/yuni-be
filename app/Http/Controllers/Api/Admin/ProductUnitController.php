@@ -42,7 +42,7 @@ class ProductUnitController extends Controller
             });
         }
 
-        $perPage = min((int) ($request->per_page ?? 20), 100);
+        $perPage = max(1, min((int) ($request->per_page ?? 20), 100));
 
         return response()->json(
             $query->orderByDesc('created_at')->paginate($perPage)
