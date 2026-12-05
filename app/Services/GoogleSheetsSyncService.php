@@ -380,8 +380,9 @@ class GoogleSheetsSyncService
         $rows = [[
             'ID Sale', 'No. Invoice', 'Tanggal & Jam', 'Cabang', 'Pelanggan', 'HP / WA Pelanggan',
             'Subtotal (NT$)', 'Diskon (NT$)', 'Potongan Trade-In (NT$)', 'Total Penjualan (NT$)',
-            'Tagihan Bersih (NT$)', 'Dibayar Sekarang (NT$)', 'Skema Pembayaran', 'Metode Bayar',
-            'Akun Kas Penerima', 'Total HPP / COGS (NT$)', 'Laba Kotor (NT$)', 'Status', 'Catatan',
+            'Tagihan Bersih (NT$)', 'Dibayar Sekarang (NT$)', 'Selisih Dibayar Toko / Downgrade (NT$)',
+            'Skema Pembayaran', 'Metode Bayar', 'Akun Kas Penerima/Sumber', 'Total HPP / COGS (NT$)',
+            'Laba Kotor (NT$)', 'Status', 'Catatan',
         ]];
 
         Sale::with(['customer' => fn ($q) => $q->withTrashed(), 'account'])
@@ -390,6 +391,7 @@ class GoogleSheetsSyncService
             ->chunk(200, function ($sales) use (&$rows) {
                 foreach ($sales as $s) {
                     $netPayable = round(max(0, (float) $s->total_amount - (float) $s->trade_in_amount), 2);
+                    $payout = round(max(0, (float) $s->trade_in_amount - (float) $s->total_amount), 2);
                     $rows[] = [
                         (int) $s->id,
                         (string) $s->invoice_number,
@@ -403,6 +405,7 @@ class GoogleSheetsSyncService
                         (float) $s->total_amount,
                         $netPayable,
                         (float) $s->paid_amount,
+                        $payout,
                         (string) $s->payment_type,
                         (string) $s->payment_method,
                         (string) ($s->account?->name ?? ''),

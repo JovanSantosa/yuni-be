@@ -48,6 +48,9 @@ class PosController extends Controller
         $totalCogs = round((float) (clone $completedBase)->sum('total_cogs'), 2);
         $grossProfit = round((float) (clone $completedBase)->sum('gross_profit'), 2);
         $totalPaid = round((float) (clone $completedBase)->sum('paid_amount'), 2);
+        $totalTradeInPayout = round((float) (clone $completedBase)
+            ->selectRaw('COALESCE(SUM(CASE WHEN trade_in_amount > total_amount THEN trade_in_amount - total_amount ELSE 0 END), 0) as payout_total')
+            ->value('payout_total'), 2);
         $totalDiscount = round((float) (clone $completedBase)->sum('discount_amount'), 2);
         $completedCount = (clone $completedBase)->count();
 
@@ -62,6 +65,7 @@ class PosController extends Controller
             'total_cogs' => $totalCogs,
             'gross_profit' => $grossProfit,
             'total_paid' => $totalPaid,
+            'total_trade_in_payout' => $totalTradeInPayout,
             'total_discount' => $totalDiscount,
             'refunded_amount' => $refundedAmount,
             'profit_margin' => $totalRevenue > 0 ? round(($grossProfit / $totalRevenue) * 100, 1) : 0.0,

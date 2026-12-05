@@ -227,14 +227,15 @@ class PosSaleService
                 $productsToSync[$tiProduct->id] = $tiProduct;
             }
 
-            if ($tradeInAmount > $totalAmount) {
+            if ($paymentType === 'installment' && $tradeInAmount > $totalAmount) {
                 throw ValidationException::withMessages([
-                    'trade_ins' => ['Nilai tukar tambah tidak boleh melebihi total penjualan.'],
+                    'payment_type' => ['Skema cicilan tidak berlaku jika nilai tukar tambah melebihi total penjualan (downgrade).'],
                 ]);
             }
 
             $netAfterTradeIn = round($totalAmount - $tradeInAmount, 2);
-            $paidAmount = $netAfterTradeIn;
+            $paidAmount = $netAfterTradeIn > 0 ? $netAfterTradeIn : 0.0;
+            $tradeInPayout = $netAfterTradeIn < 0 ? abs($netAfterTradeIn) : 0.0;
             $adminFee = 0.0;
             $totalReceivable = 0.0;
 
@@ -293,6 +294,9 @@ class PosSaleService
             $journalLines = [];
             if ($paidAmount > 0) {
                 $journalLines[] = ['account_id' => $account->id, 'debit' => $paidAmount, 'memo' => "Penerimaan {$sale->invoice_number}"];
+            }
+            if ($tradeInPayout > 0) {
+                $journalLines[] = ['account_id' => $account->id, 'credit' => $tradeInPayout, 'memo' => "Pembayaran selisih downgrade trade-in {$sale->invoice_number}"];
             }
             if ($tradeInAmount > 0) {
                 $journalLines[] = ['code' => '1201', 'debit' => $tradeInAmount, 'memo' => "Stok masuk trade-in {$sale->invoice_number}"];

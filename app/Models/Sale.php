@@ -39,6 +39,13 @@ class Sale extends Model
         'gross_profit' => 'decimal:2',
     ];
 
+    protected $appends = ['trade_in_payout'];
+
+    public function getTradeInPayoutAttribute(): float
+    {
+        return round(max(0, (float) $this->trade_in_amount - (float) $this->total_amount), 2);
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
