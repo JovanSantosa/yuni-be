@@ -83,7 +83,7 @@ class ProductUnitController extends Controller
 
             if ($imei1 && $imeiLookup->findActiveDuplicate($imei1)) {
                 throw ValidationException::withMessages([
-                    'imei_1' => ["IMEI {$imei1} sudah terdaftar sebagai unit aktif di gudang."],
+                    'imei_1' => [__('admin.imei_already_active', ['imei' => $imei1])],
                 ]);
             }
 
@@ -166,7 +166,7 @@ class ProductUnitController extends Controller
             $normalized = ! empty($data['imei_1']) ? $imeiLookup->normalize($data['imei_1']) : null;
             if ($normalized && $imeiLookup->findActiveDuplicate($normalized, $unit->id)) {
                 throw ValidationException::withMessages([
-                    'imei_1' => ["IMEI {$normalized} sudah dipakai unit aktif lain."],
+                    'imei_1' => [__('admin.imei_used_by_other', ['imei' => $normalized])],
                 ]);
             }
             $data['imei_1'] = $normalized;
@@ -187,7 +187,7 @@ class ProductUnitController extends Controller
     public function destroy(ProductUnit $unit, InventorySyncService $inventorySync, ProductImageService $imageService)
     {
         if (in_array($unit->status, ['sold', 'reserved'], true)) {
-            return response()->json(['message' => 'Unit yang sudah terjual atau terpesan tidak dapat dihapus.'], 422);
+            return response()->json(['message' => __('admin.unit_not_deletable')], 422);
         }
 
         $product = $unit->product;
@@ -195,7 +195,7 @@ class ProductUnitController extends Controller
         $unit->delete();
         $inventorySync->syncProductStock($product);
 
-        return response()->json(['message' => 'Unit berhasil dihapus.']);
+        return response()->json(['message' => __('admin.unit_deleted')]);
     }
 
     public function storeImages(Request $request, ProductUnit $unit, ProductImageService $imageService)
@@ -208,7 +208,7 @@ class ProductUnitController extends Controller
         $newImages = $imageService->storeUploadedImages($request->file('images'), $unit->product_id, $unit->id);
 
         return response()->json([
-            'message' => 'Foto unit berhasil diupload.',
+            'message' => __('admin.unit_photo_uploaded'),
             'data' => $newImages,
         ], 201);
     }
@@ -216,12 +216,12 @@ class ProductUnitController extends Controller
     public function destroyImage(ProductUnit $unit, ProductImage $image, ProductImageService $imageService)
     {
         if ($image->product_unit_id !== $unit->id) {
-            return response()->json(['message' => 'Foto unit tidak ditemukan.'], 404);
+            return response()->json(['message' => __('admin.unit_photo_not_found')], 404);
         }
 
         $imageService->deleteImage($image);
 
-        return response()->json(['message' => 'Foto unit berhasil dihapus.']);
+        return response()->json(['message' => __('admin.unit_photo_deleted')]);
     }
 
     public function addRepair(Request $request, ProductUnit $unit, AccountingService $accounting)
@@ -263,7 +263,7 @@ class ProductUnitController extends Controller
         });
 
         return response()->json([
-            'message' => 'Biaya servis ditambahkan ke HPP unit.',
+            'message' => __('admin.unit_repair_added'),
             'data' => $repair,
             'unit' => $unit->fresh()->load('repairs'),
         ], 201);
@@ -288,21 +288,24 @@ class ProductUnitController extends Controller
                 $unit = ProductUnit::lockForUpdate()->findOrFail($data['product_unit_id']);
                 if ($unit->status !== 'available' || $unit->branch !== $data['from_branch']) {
                     throw ValidationException::withMessages([
-                        'product_unit_id' => ['Unit tidak tersedia di cabang asal yang dipilih.'],
+                        'product_unit_id' => [__('admin.transfer_unit_unavailable')],
                     ]);
                 }
                 $unit->update(['branch' => $data['to_branch']]);
             } else {
                 if ($product->is_serialized) {
                     throw ValidationException::withMessages([
-                        'product_unit_id' => ['Produk serialized wajib memilih unit IMEI.'],
+                        'product_unit_id' => [__('admin.transfer_unit_required')],
                     ]);
                 }
                 $qty = max(1, (int) ($data['qty'] ?? 1));
                 $avail = $data['from_branch'] === 'room281' ? $product->stock_room281 : $product->stock_room330;
                 if ($avail < $qty) {
                     throw ValidationException::withMessages([
-                        'qty' => ["Stok di {$data['from_branch']} tidak mencukupi ({$avail})."],
+                        'qty' => [__('admin.transfer_stock_insufficient', [
+                            'branch' => $data['from_branch'],
+                            'available' => $avail,
+                        ])],
                     ]);
                 }
 

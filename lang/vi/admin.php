@@ -1,0 +1,110 @@
+<?php
+
+return [
+    // Auth & Profile
+    'auth_invalid_credentials' => 'Email hoặc mật khẩu không chính xác.',
+    'auth_logged_out' => 'Đăng xuất thành công.',
+    'auth_current_password_mismatch' => 'Mật khẩu hiện tại không khớp.',
+    'auth_password_updated' => 'Cập nhật mật khẩu thành công.',
+
+    // Master Catalog
+    'category_in_use' => 'Không thể xóa danh mục vẫn còn sản phẩm.',
+    'category_deleted' => 'Đã xóa danh mục thành công.',
+    'brand_in_use' => 'Không thể xóa thương hiệu vẫn đang được sản phẩm sử dụng.',
+    'brand_deleted' => 'Đã xóa thương hiệu thành công.',
+    'series_in_use' => 'Không thể xóa dòng máy vẫn đang được sản phẩm sử dụng.',
+    'series_deleted' => 'Đã xóa dòng máy thành công.',
+    'banner_deleted' => 'Đã xóa banner thành công.',
+    'faq_deleted' => 'Đã xóa câu hỏi thường gặp thành công.',
+    'testimonial_deleted' => 'Đã xóa đánh giá khách hàng thành công.',
+    'settings_saved' => 'Lưu cài đặt thành công.',
+    'image_uploaded' => 'Tải ảnh lên thành công.',
+    'image_not_found' => 'Không tìm thấy ảnh.',
+    'image_deleted' => 'Đã xóa ảnh thành công.',
+
+    // Contacts
+    'customer_in_use' => 'Không thể xóa khách hàng vẫn còn lịch sử giao dịch, sửa chữa, thu mua hoặc trả góp.',
+    'customer_deleted' => 'Đã xóa khách hàng thành công.',
+    'supplier_in_use' => 'Không thể xóa nhà cung cấp vẫn còn lịch sử nhập hàng.',
+    'supplier_deleted' => 'Đã xóa nhà cung cấp thành công.',
+
+    // Products & Units & Transfers
+    'product_has_sales' => 'Không thể xóa sản phẩm đã có lịch sử bán hàng. Hãy tắt hiển thị thay vì xóa.',
+    'product_deleted' => 'Đã xóa sản phẩm và toàn bộ máy chưa bán.',
+    'imei_already_active' => 'IMEI :imei đã được đăng ký là máy đang hoạt động trong kho.',
+    'imei_used_by_other' => 'IMEI :imei đã được sử dụng bởi một máy khác.',
+    'unit_not_deletable' => 'Không thể xóa máy đã bán hoặc đã đặt trước.',
+    'unit_deleted' => 'Đã xóa máy thành công.',
+    'unit_photo_uploaded' => 'Tải ảnh máy lên thành công.',
+    'unit_photo_not_found' => 'Không tìm thấy ảnh máy.',
+    'unit_photo_deleted' => 'Đã xóa ảnh máy thành công.',
+    'unit_repair_added' => 'Đã cộng chi phí sửa chữa vào giá vốn máy.',
+    'transfer_unit_unavailable' => 'Máy không khả dụng tại chi nhánh nguồn đã chọn.',
+    'transfer_unit_required' => 'Sản phẩm có số sê-ri bắt buộc phải chọn máy IMEI cụ thể.',
+    'transfer_stock_insufficient' => 'Tồn kho tại :branch không đủ (còn lại :available).',
+    'images_max_limit' => 'Tối đa 5 ảnh cho mỗi mục.',
+    'images_remaining_slots' => 'Chỉ còn :slots vị trí ảnh (tối đa 5).',
+
+    // Purchases & Pay Debt
+    'purchase_unit_required' => 'Sản phẩm :product cần ít nhất 1 dữ liệu máy (IMEI/SN).',
+    'purchase_debt_amount_invalid' => 'Số tiền thanh toán phải lớn hơn 0 và không vượt quá công nợ còn lại.',
+    'purchase_debt_paid' => 'Đã ghi nhận thanh toán công nợ thành công.',
+
+    // POS Sales, Installments & Returns
+    'pos_customer_required_installment' => 'Bắt buộc phải chọn khách hàng cho giao dịch trả góp tại cửa hàng.',
+    'pos_unit_not_available' => 'Máy IMEI :imei đang ở trạng thái :status và không thể bán.',
+    'pos_unit_wrong_branch' => 'Máy IMEI :imei đang ở chi nhánh :unit_branch, vui lòng chuyển kho trước.',
+    'pos_serialized_unit_required' => 'Sản phẩm :product phải chọn máy IMEI cụ thể.',
+    'pos_stock_insufficient' => 'Tồn kho :product tại :branch không đủ (còn lại :stock).',
+    'pos_discount_exceeds_subtotal' => 'Giảm giá không được vượt quá tạm tính giao dịch.',
+    'pos_trade_in_imei_active' => 'IMEI thu cũ đổi mới :imei đã tồn tại trong kho.',
+    'pos_installment_disallowed_downgrade' => 'Không áp dụng trả góp khi giá trị thu cũ vượt quá tổng đơn mua (hạ đời nhận tiền chênh lệch).',
+    'pos_dp_exceeds_total' => 'Tiền trả trước không được vượt quá số tiền còn lại.',
+    'installment_amount_invalid' => 'Số tiền trả góp phải lớn hơn 0 và không vượt quá dư nợ còn lại.',
+    'installment_paid' => 'Đã ghi nhận thanh toán trả góp thành công.',
+    'return_min_one_item' => 'Phải chọn ít nhất một sản phẩm để trả hàng.',
+    'return_exchange_single_unit' => 'Đổi máy bảo hành chỉ áp dụng 1 máy IMEI mỗi lần xử lý.',
+    'return_item_not_found' => 'Không tìm thấy sản phẩm trong giao dịch này.',
+    'return_already_refunded' => 'Một trong các sản phẩm đã chọn đã được hoàn tiền trước đó.',
+    'return_unit_not_sold' => 'Một trong các máy đã trả hàng trước đó hoặc không ở trạng thái đã bán.',
+    'return_exchange_imei_only' => 'Đổi máy chỉ áp dụng cho sản phẩm có IMEI.',
+    'return_replacement_unavailable' => 'Máy thay thế không ở trạng thái sẵn sàng bán.',
+    'return_replacement_wrong_branch' => 'Máy thay thế đang ở chi nhánh :unit_branch, khác với chi nhánh giao dịch (:sale_branch).',
+    'return_batch_success' => 'Đã xử lý trả hàng :count sản phẩm cùng lúc thành công.',
+    'return_single_success' => 'Đã xử lý trả hàng / bảo hành thành công.',
+
+    // Service Orders
+    'service_paid_exceeds_fee' => 'Số tiền khách trả không được vượt quá phí dịch vụ.',
+    'service_fee_below_paid' => 'Phí dịch vụ không được nhỏ hơn số tiền khách đã thanh toán.',
+    'service_payment_cancelled' => 'Không thể ghi nhận thanh toán cho đơn sửa chữa đã hủy.',
+    'service_payment_amount_positive' => 'Số tiền thanh toán phải lớn hơn 0.',
+    'service_payment_exceeds_remaining' => 'Số tiền vượt quá dư nợ sửa chữa còn lại (:remaining).',
+    'service_payment_recorded' => 'Đã ghi nhận thanh toán sửa chữa thành công.',
+    'service_delete_has_financials' => 'Không thể xóa đơn sửa chữa đã có giao dịch thanh toán hoặc chi phí. Hãy đổi trạng thái thành Đã hủy.',
+    'service_deleted' => 'Đã xóa đơn sửa chữa thành công.',
+
+    // Finance & Cash Drawer
+    'finance_expense_account_invalid' => 'Tài khoản đích phải là tài khoản chi phí (Expense).',
+    'finance_drawer_already_open' => 'Ca thu ngân tại :branch vẫn đang mở. Vui lòng đóng ca trước.',
+    'finance_drawer_already_closed' => 'Ca này đã được đóng.',
+
+    // Google Sheets
+    'sheets_config_saved' => 'Lưu cấu hình Google Sheets thành công.',
+    'sheets_connected' => 'Kết nối thành công tới bảng tính ":title".',
+    'sheets_synced' => 'Đã đồng bộ :sheets tab (:rows dòng) tới ":title" thành công.',
+    'sheets_id_missing' => 'Chưa nhập Google Spreadsheet ID / đường dẫn.',
+    'sheets_id_not_configured' => 'Chưa cấu hình Spreadsheet ID.',
+    'sheets_sync_locked' => 'Đang đồng bộ ở tiến trình khác, vui lòng chờ vài giây.',
+    'sheets_json_missing' => 'Chưa tải lên tệp Service Account JSON.',
+    'sheets_json_invalid_fields' => 'Định dạng Service Account JSON không hợp lệ (thiếu client_email / private_key).',
+    'sheets_json_invalid_type' => 'Tệp JSON không phải chứng chỉ Google Service Account hợp lệ.',
+    'sheets_json_invalid_key' => 'Khóa riêng tư (private key) trong tệp JSON không hợp lệ hoặc bị hỏng.',
+    'sheets_jwt_sign_failed' => 'Không thể ký token JWT của Service Account.',
+    'sheets_oauth_failed' => 'Xác thực Google OAuth2 thất bại: :error',
+    'sheets_oauth_no_token' => 'Google OAuth2 không trả về access_token.',
+    'sheets_access_failed' => 'Không thể truy cập Google Spreadsheet: :error',
+    'sheets_clear_failed' => 'Không thể xóa dữ liệu sheet cũ: :error',
+    'sheets_write_failed' => 'Không thể ghi dữ liệu lên Google Sheets: :error',
+    'sheets_formula_failed' => 'Không thể ghi công thức ảnh lên Google Sheets: :error',
+    'sheets_format_failed' => 'Không thể cập nhật định dạng Google Sheets: :error',
+];

@@ -52,12 +52,12 @@ class GoogleSheetsClient
         }
 
         if (! is_string($raw) || trim($raw) === '') {
-            throw new RuntimeException('File Service Account JSON belum diupload.');
+            throw new RuntimeException(__('admin.sheets_json_missing'));
         }
 
         $decoded = json_decode($raw, true);
         if (! is_array($decoded) || empty($decoded['client_email']) || empty($decoded['private_key'])) {
-            throw new RuntimeException('Format file Service Account JSON tidak valid (client_email / private_key tidak ditemukan).');
+            throw new RuntimeException(__('admin.sheets_json_invalid_fields'));
         }
 
         return $decoded;
@@ -94,13 +94,13 @@ class GoogleSheetsClient
     {
         $decoded = json_decode($jsonContent, true);
         if (! is_array($decoded) || empty($decoded['client_email']) || empty($decoded['private_key'])) {
-            throw new RuntimeException('File JSON bukan kredensial Service Account Google yang valid.');
+            throw new RuntimeException(__('admin.sheets_json_invalid_type'));
         }
 
         // Verify the private key is usable by OpenSSL before persisting.
         $keyResource = openssl_pkey_get_private($decoded['private_key']);
         if ($keyResource === false) {
-            throw new RuntimeException('Private key di dalam file JSON tidak valid atau rusak.');
+            throw new RuntimeException(__('admin.sheets_json_invalid_key'));
         }
 
         Storage::disk('local')->put(self::PRIVATE_CREDENTIALS_PATH, $jsonContent);
@@ -139,7 +139,7 @@ class GoogleSheetsClient
             $ok = openssl_sign($signingInput, $signature, $creds['private_key'], OPENSSL_ALGO_SHA256);
 
             if (! $ok) {
-                throw new RuntimeException('Gagal menandatangani token JWT Service Account.');
+                throw new RuntimeException(__('admin.sheets_jwt_sign_failed'));
             }
 
             $jwt = $signingInput . '.' . $this->base64UrlEncode($signature);
@@ -153,12 +153,12 @@ class GoogleSheetsClient
 
             if (! $response->successful()) {
                 $err = $response->json('error_description') ?? $response->json('error') ?? $response->body();
-                throw new RuntimeException("Gagal autentikasi Google OAuth2: {$err}");
+                throw new RuntimeException(__('admin.sheets_oauth_failed', ['error' => $err]));
             }
 
             $token = $response->json('access_token');
             if (! is_string($token) || $token === '') {
-                throw new RuntimeException('Google OAuth2 tidak mengembalikan access_token.');
+                throw new RuntimeException(__('admin.sheets_oauth_no_token'));
             }
 
             return $token;
@@ -183,7 +183,7 @@ class GoogleSheetsClient
 
         if (! $response->successful()) {
             $msg = $response->json('error.message') ?? $response->body();
-            throw new RuntimeException("Gagal mengakses Google Spreadsheet: {$msg}");
+            throw new RuntimeException(__('admin.sheets_access_failed', ['error' => $msg]));
         }
 
         $sheets = [];
@@ -250,7 +250,7 @@ class GoogleSheetsClient
 
         if (! $clearResponse->successful()) {
             $msg = $clearResponse->json('error.message') ?? $clearResponse->body();
-            throw new RuntimeException("Gagal membersihkan isi sheet lama: {$msg}");
+            throw new RuntimeException(__('admin.sheets_clear_failed', ['error' => $msg]));
         }
 
         // 3. Batch write all scalar rows using RAW so IMEIs/leading-zero phones stay exact strings
@@ -278,7 +278,7 @@ class GoogleSheetsClient
 
         if (! $writeResponse->successful()) {
             $msg = $writeResponse->json('error.message') ?? $writeResponse->body();
-            throw new RuntimeException("Gagal menulis data ke Google Sheets: {$msg}");
+            throw new RuntimeException(__('admin.sheets_write_failed', ['error' => $msg]));
         }
 
         // 3b. Write =IMAGE(...) formulas strictly on photo preview columns using USER_ENTERED
@@ -307,7 +307,7 @@ class GoogleSheetsClient
 
             if (! $formulaResponse->successful()) {
                 $msg = $formulaResponse->json('error.message') ?? $formulaResponse->body();
-                throw new RuntimeException("Gagal menulis formula gambar ke Google Sheets: {$msg}");
+                throw new RuntimeException(__('admin.sheets_formula_failed', ['error' => $msg]));
             }
         }
 
@@ -420,7 +420,7 @@ class GoogleSheetsClient
 
         if (! $response->successful()) {
             $msg = $response->json('error.message') ?? $response->body();
-            throw new RuntimeException("Gagal memperbarui struktur/format Google Sheets: {$msg}");
+            throw new RuntimeException(__('admin.sheets_format_failed', ['error' => $msg]));
         }
     }
 

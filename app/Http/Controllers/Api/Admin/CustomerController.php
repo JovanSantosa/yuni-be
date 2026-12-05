@@ -70,13 +70,13 @@ class CustomerController extends Controller
             || $customer->serviceOrders()->exists()
         ) {
             return response()->json([
-                'message' => 'Tidak bisa hapus pelanggan yang masih memiliki riwayat transaksi, servis, buyback, atau cicilan.',
+                'message' => __('admin.customer_in_use'),
             ], 422);
         }
 
         $customer->delete();
 
-        return response()->json(['message' => 'Pelanggan berhasil dihapus.']);
+        return response()->json(['message' => __('admin.customer_deleted')]);
     }
 
     /**

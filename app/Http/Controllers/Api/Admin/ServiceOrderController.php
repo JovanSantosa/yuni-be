@@ -133,7 +133,7 @@ class ServiceOrderController extends Controller
         $payment = $service->recordPayment($serviceOrder, $data);
 
         return response()->json([
-            'message' => 'Pembayaran servis berhasil dicatat.',
+            'message' => __('admin.service_payment_recorded'),
             'data' => $payment,
             'order' => $serviceOrder->fresh()->load(['customer', 'costAccount', 'paymentAccount', 'payments.account']),
         ], 201);
@@ -143,12 +143,12 @@ class ServiceOrderController extends Controller
     {
         if ((float) $serviceOrder->paid_amount > 0 || (float) $serviceOrder->cost_journaled_amount > 0) {
             return response()->json([
-                'message' => 'Order servis yang sudah memiliki transaksi pembayaran atau modal kas tidak bisa dihapus. Ubah status menjadi Batal jika diperlukan.',
+                'message' => __('admin.service_delete_has_financials'),
             ], 422);
         }
 
         $serviceOrder->delete();
 
-        return response()->json(['message' => 'Order servis berhasil dihapus.']);
+        return response()->json(['message' => __('admin.service_deleted')]);
     }
 }

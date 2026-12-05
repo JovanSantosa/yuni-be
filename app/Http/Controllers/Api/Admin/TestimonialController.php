@@ -48,6 +48,6 @@ class TestimonialController extends Controller
     public function destroy(Testimonial $testimonial)
     {
         $testimonial->delete();
-        return response()->json(['message' => 'Testimoni berhasil dihapus.']);
+        return response()->json(['message' => __('admin.testimonial_deleted')]);
     }
 }

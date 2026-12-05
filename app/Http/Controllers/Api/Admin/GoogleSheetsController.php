@@ -74,7 +74,7 @@ class GoogleSheetsController extends Controller
             Setting::set('google_sheets_last_error', '');
 
             return response()->json([
-                'message' => 'Konfigurasi Google Sheets berhasil disimpan.',
+                'message' => __('admin.sheets_config_saved'),
                 'data' => [
                     'has_credentials' => $client->hasCredentials(),
                     'service_account_email' => $savedEmail,
@@ -100,7 +100,7 @@ class GoogleSheetsController extends Controller
             $result = $syncService->testConnection($request->input('spreadsheet_id'));
 
             return response()->json([
-                'message' => "Koneksi berhasil ke Spreadsheet \"{$result['title']}\".",
+                'message' => __('admin.sheets_connected', ['title' => $result['title']]),
                 'data' => $result,
             ]);
         } catch (Throwable $e) {
@@ -127,7 +127,11 @@ class GoogleSheetsController extends Controller
             );
 
             return response()->json([
-                'message' => "Berhasil sinkronisasi {$result['sheets_synced']} tab ({$result['total_rows']} baris) ke \"{$result['title']}\".",
+                'message' => __('admin.sheets_synced', [
+                    'sheets' => $result['sheets_synced'],
+                    'rows' => $result['total_rows'],
+                    'title' => $result['title'],
+                ]),
                 'data' => $result,
             ]);
         } catch (Throwable $e) {

@@ -38,7 +38,7 @@ class PosSaleService
 
             if ($paymentType === 'installment' && empty($data['customer_id'])) {
                 throw ValidationException::withMessages([
-                    'customer_id' => ['Pelanggan wajib dipilih untuk transaksi cicilan toko.'],
+                    'customer_id' => [__('admin.pos_customer_required_installment')],
                 ]);
             }
 
@@ -82,12 +82,18 @@ class PosSaleService
 
                     if ($unit->status !== 'available') {
                         throw ValidationException::withMessages([
-                            'items' => ["Unit IMEI {$unit->imei_1} berstatus {$unit->status} dan tidak bisa dijual."],
+                            'items' => [__('admin.pos_unit_not_available', [
+                                'imei' => $unit->imei_1,
+                                'status' => $unit->status,
+                            ])],
                         ]);
                     }
                     if ($unit->branch !== $branch) {
                         throw ValidationException::withMessages([
-                            'items' => ["Unit IMEI {$unit->imei_1} berada di cabang {$unit->branch}, lakukan transfer cabang terlebih dahulu."],
+                            'items' => [__('admin.pos_unit_wrong_branch', [
+                                'imei' => $unit->imei_1,
+                                'unit_branch' => $unit->branch,
+                            ])],
                         ]);
                     }
 
@@ -124,7 +130,7 @@ class PosSaleService
                     $product = Product::lockForUpdate()->findOrFail($itemInput['product_id']);
                     if ($product->is_serialized) {
                         throw ValidationException::withMessages([
-                            'items' => ["Produk {$product->name} harus memilih unit IMEI spesifik."],
+                            'items' => [__('admin.pos_serialized_unit_required', ['product' => $product->name])],
                         ]);
                     }
 
@@ -133,7 +139,11 @@ class PosSaleService
 
                     if ($branchStock < $qty) {
                         throw ValidationException::withMessages([
-                            'items' => ["Stok {$product->name} di {$branch} tidak mencukupi (tersisa {$branchStock})."],
+                            'items' => [__('admin.pos_stock_insufficient', [
+                                'product' => $product->name,
+                                'branch' => $branch,
+                                'stock' => $branchStock,
+                            ])],
                         ]);
                     }
 
@@ -170,7 +180,7 @@ class PosSaleService
             $discountAmount = round(max(0, (float) ($data['discount_amount'] ?? 0)), 2);
             if ($discountAmount > $subtotal) {
                 throw ValidationException::withMessages([
-                    'discount_amount' => ['Diskon tidak boleh melebihi subtotal transaksi.'],
+                    'discount_amount' => [__('admin.pos_discount_exceeds_subtotal')],
                 ]);
             }
 
@@ -185,7 +195,7 @@ class PosSaleService
 
                 if ($imei1 && $this->imeiLookup->findActiveDuplicate($imei1)) {
                     throw ValidationException::withMessages([
-                        'trade_ins' => ["IMEI Trade-In {$imei1} sudah terdaftar aktif di gudang."],
+                        'trade_ins' => [__('admin.pos_trade_in_imei_active', ['imei' => $imei1])],
                     ]);
                 }
 
@@ -229,7 +239,7 @@ class PosSaleService
 
             if ($paymentType === 'installment' && $tradeInAmount > $totalAmount) {
                 throw ValidationException::withMessages([
-                    'payment_type' => ['Skema cicilan tidak berlaku jika nilai tukar tambah melebihi total penjualan (downgrade).'],
+                    'payment_type' => [__('admin.pos_installment_disallowed_downgrade')],
                 ]);
             }
 
@@ -247,7 +257,7 @@ class PosSaleService
 
                 if ($dpAmount > $netAfterTradeIn) {
                     throw ValidationException::withMessages([
-                        'installment.dp_amount' => ['DP tidak boleh melebihi sisa tagihan.'],
+                        'installment.dp_amount' => [__('admin.pos_dp_exceeds_total')],
                     ]);
                 }
 
@@ -340,7 +350,7 @@ class PosSaleService
 
             if ($amount <= 0 || $amount > (float) $plan->remaining_balance) {
                 throw ValidationException::withMessages([
-                    'amount' => ['Nominal angsuran harus lebih dari 0 dan tidak melebihi sisa tagihan.'],
+                    'amount' => [__('admin.installment_amount_invalid')],
                 ]);
             }
 
@@ -407,14 +417,14 @@ class PosSaleService
 
             if ($itemIds->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'sale_item_ids' => ['Minimal satu item harus dipilih untuk retur.'],
+                    'sale_item_ids' => [__('admin.return_min_one_item')],
                 ]);
             }
 
             $returnType = $data['return_type'];
             if ($returnType === 'exchange' && $itemIds->count() > 1) {
                 throw ValidationException::withMessages([
-                    'return_type' => ['Tukar unit pengganti hanya berlaku 1 item unit IMEI per proses.'],
+                    'return_type' => [__('admin.return_exchange_single_unit')],
                 ]);
             }
 
@@ -422,7 +432,7 @@ class PosSaleService
                 $item = $sale->items->firstWhere('id', $itemId);
                 if (! $item) {
                     throw ValidationException::withMessages([
-                        'sale_item_ids' => ['Item tidak ditemukan pada transaksi ini.'],
+                        'sale_item_ids' => [__('admin.return_item_not_found')],
                     ]);
                 }
 
@@ -438,7 +448,7 @@ class PosSaleService
             foreach ($saleItems as $saleItem) {
                 if (SaleReturn::where('sale_item_id', $saleItem->id)->where('return_type', 'refund')->exists()) {
                     throw ValidationException::withMessages([
-                        'sale_item_ids' => ['Salah satu item yang dipilih sudah pernah diretur refund sebelumnya.'],
+                        'sale_item_ids' => [__('admin.return_already_refunded')],
                     ]);
                 }
 
@@ -448,7 +458,7 @@ class PosSaleService
 
                 if ($returnedUnit && $returnedUnit->status !== 'sold') {
                     throw ValidationException::withMessages([
-                        'sale_item_ids' => ['Unit pada salah satu item sudah pernah diretur atau tidak berstatus sold.'],
+                        'sale_item_ids' => [__('admin.return_unit_not_sold')],
                     ]);
                 }
 
@@ -461,18 +471,21 @@ class PosSaleService
                 $returnedUnit = $unitsByItemId[$onlyItem->id] ?? null;
                 if (! $returnedUnit) {
                     throw ValidationException::withMessages([
-                        'return_type' => ['Tukar unit pengganti hanya berlaku untuk item unit IMEI.'],
+                        'return_type' => [__('admin.return_exchange_imei_only')],
                     ]);
                 }
                 $replacementUnit = ProductUnit::with('product')->lockForUpdate()->findOrFail($data['replacement_unit_id']);
                 if ($replacementUnit->status !== 'available') {
                     throw ValidationException::withMessages([
-                        'replacement_unit_id' => ['Unit pengganti tidak berstatus available.'],
+                        'replacement_unit_id' => [__('admin.return_replacement_unavailable')],
                     ]);
                 }
                 if ($replacementUnit->branch !== $sale->branch) {
                     throw ValidationException::withMessages([
-                        'replacement_unit_id' => ["Unit pengganti berada di cabang {$replacementUnit->branch}, berbeda dengan cabang transaksi ({$sale->branch})."],
+                        'replacement_unit_id' => [__('admin.return_replacement_wrong_branch', [
+                            'unit_branch' => $replacementUnit->branch,
+                            'sale_branch' => $sale->branch,
+                        ])],
                     ]);
                 }
             }

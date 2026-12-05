@@ -266,7 +266,7 @@ class PosController extends Controller
             $returns = $posService->processReturnBatch($sale, $data);
 
             return response()->json([
-                'message' => count($returns) . ' item retur berhasil diproses sekaligus.',
+                'message' => __('admin.return_batch_success', ['count' => count($returns)]),
                 'data' => $returns[0],
                 'returns' => $returns,
             ], 201);
@@ -279,7 +279,7 @@ class PosController extends Controller
         $return = $posService->processReturn($sale, $data);
 
         return response()->json([
-            'message' => 'Retur / klaim garansi berhasil diproses.',
+            'message' => __('admin.return_single_success'),
             'data' => $return,
         ], 201);
     }

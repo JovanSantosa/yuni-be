@@ -27,7 +27,7 @@ class SettingController extends Controller
         $settings = Setting::getAllRaw();
 
         return response()->json([
-            'message' => 'Pengaturan berhasil disimpan.',
+            'message' => __('admin.settings_saved'),
             'data' => $settings,
         ]);
     }
@@ -65,7 +65,7 @@ class SettingController extends Controller
         $url = Storage::disk('public')->url($path);
 
         return response()->json([
-            'message' => 'Gambar berhasil diupload.',
+            'message' => __('admin.image_uploaded'),
             'key' => $key,
             'url' => $url,
         ]);

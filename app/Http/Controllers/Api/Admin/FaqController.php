@@ -58,6 +58,6 @@ class FaqController extends Controller
     public function destroy(Faq $faq)
     {
         $faq->delete();
-        return response()->json(['message' => 'FAQ berhasil dihapus.']);
+        return response()->json(['message' => __('admin.faq_deleted')]);
     }
 }

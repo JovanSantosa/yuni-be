@@ -1,0 +1,110 @@
+<?php
+
+return [
+    // Auth & Profile
+    'auth_invalid_credentials' => 'The email or password you entered is incorrect.',
+    'auth_logged_out' => 'Logged out successfully.',
+    'auth_current_password_mismatch' => 'Current password does not match.',
+    'auth_password_updated' => 'Password updated successfully.',
+
+    // Master Catalog
+    'category_in_use' => 'Cannot delete a category that still has products.',
+    'category_deleted' => 'Category deleted successfully.',
+    'brand_in_use' => 'Cannot delete a brand that is still used by products.',
+    'brand_deleted' => 'Brand deleted successfully.',
+    'series_in_use' => 'Cannot delete a device series that is still used by products.',
+    'series_deleted' => 'Device series deleted successfully.',
+    'banner_deleted' => 'Banner deleted successfully.',
+    'faq_deleted' => 'FAQ deleted successfully.',
+    'testimonial_deleted' => 'Testimonial deleted successfully.',
+    'settings_saved' => 'Settings saved successfully.',
+    'image_uploaded' => 'Image uploaded successfully.',
+    'image_not_found' => 'Image not found.',
+    'image_deleted' => 'Image deleted successfully.',
+
+    // Contacts
+    'customer_in_use' => 'Cannot delete a customer who still has sales, service, buyback, or installment history.',
+    'customer_deleted' => 'Customer deleted successfully.',
+    'supplier_in_use' => 'Cannot delete a supplier that still has purchase history.',
+    'supplier_deleted' => 'Supplier deleted successfully.',
+
+    // Products & Units & Transfers
+    'product_has_sales' => 'Product cannot be deleted because it has sales history. Deactivate it instead to hide it from the storefront.',
+    'product_deleted' => 'Product and all unsold units deleted successfully.',
+    'imei_already_active' => 'IMEI :imei is already registered as an active unit in inventory.',
+    'imei_used_by_other' => 'IMEI :imei is already used by another active unit.',
+    'unit_not_deletable' => 'Sold or reserved units cannot be deleted.',
+    'unit_deleted' => 'Unit deleted successfully.',
+    'unit_photo_uploaded' => 'Unit photo uploaded successfully.',
+    'unit_photo_not_found' => 'Unit photo not found.',
+    'unit_photo_deleted' => 'Unit photo deleted successfully.',
+    'unit_repair_added' => 'Repair cost added to unit COGS.',
+    'transfer_unit_unavailable' => 'Unit is not available at the selected source branch.',
+    'transfer_unit_required' => 'Serialized products require selecting a specific IMEI unit.',
+    'transfer_stock_insufficient' => 'Insufficient stock at :branch (remaining: :available).',
+    'images_max_limit' => 'Maximum 5 images per item.',
+    'images_remaining_slots' => 'Only :slots photo slot(s) remaining (maximum 5).',
+
+    // Purchases & Pay Debt
+    'purchase_unit_required' => 'Product :product requires at least 1 unit entry (IMEI/SN).',
+    'purchase_debt_amount_invalid' => 'Payment amount must be greater than 0 and cannot exceed remaining debt.',
+    'purchase_debt_paid' => 'Debt payment recorded successfully.',
+
+    // POS Sales, Installments & Returns
+    'pos_customer_required_installment' => 'A customer must be selected for store installment transactions.',
+    'pos_unit_not_available' => 'IMEI unit :imei has status :status and cannot be sold.',
+    'pos_unit_wrong_branch' => 'IMEI unit :imei is located at :unit_branch. Transfer branch first.',
+    'pos_serialized_unit_required' => 'Product :product requires selecting a specific IMEI unit.',
+    'pos_stock_insufficient' => 'Insufficient stock for :product at :branch (remaining: :stock).',
+    'pos_discount_exceeds_subtotal' => 'Discount cannot exceed transaction subtotal.',
+    'pos_trade_in_imei_active' => 'Trade-in IMEI :imei is already registered as an active unit in inventory.',
+    'pos_installment_disallowed_downgrade' => 'Installment scheme is not allowed when trade-in value exceeds the purchase total (downgrade).',
+    'pos_dp_exceeds_total' => 'Down payment cannot exceed the remaining total.',
+    'installment_amount_invalid' => 'Installment payment must be greater than 0 and cannot exceed remaining balance.',
+    'installment_paid' => 'Installment payment recorded successfully.',
+    'return_min_one_item' => 'At least one item must be selected for return.',
+    'return_exchange_single_unit' => 'Unit exchange only applies to 1 IMEI unit per process.',
+    'return_item_not_found' => 'Item not found in this transaction.',
+    'return_already_refunded' => 'One of the selected items has already been refunded previously.',
+    'return_unit_not_sold' => 'One of the selected units has already been returned or is not sold.',
+    'return_exchange_imei_only' => 'Unit exchange only applies to IMEI unit items.',
+    'return_replacement_unavailable' => 'Replacement unit is not available.',
+    'return_replacement_wrong_branch' => 'Replacement unit is at :unit_branch, different from transaction branch (:sale_branch).',
+    'return_batch_success' => ':count return items processed successfully.',
+    'return_single_success' => 'Return / warranty claim processed successfully.',
+
+    // Service Orders
+    'service_paid_exceeds_fee' => 'Amount paid by customer cannot exceed the service fee.',
+    'service_fee_below_paid' => 'Service fee cannot be lower than the amount already paid by the customer.',
+    'service_payment_cancelled' => 'Cannot record payment for a cancelled service order.',
+    'service_payment_amount_positive' => 'Payment amount must be greater than 0.',
+    'service_payment_exceeds_remaining' => 'Amount exceeds remaining service balance (:remaining).',
+    'service_payment_recorded' => 'Service payment recorded successfully.',
+    'service_delete_has_financials' => 'Service orders with payment or cost transactions cannot be deleted. Change status to Cancelled instead.',
+    'service_deleted' => 'Service order deleted successfully.',
+
+    // Finance & Cash Drawer
+    'finance_expense_account_invalid' => 'Target account must be an expense account.',
+    'finance_drawer_already_open' => 'Cashier shift at :branch is still open. Close it first.',
+    'finance_drawer_already_closed' => 'This shift is already closed.',
+
+    // Google Sheets
+    'sheets_config_saved' => 'Google Sheets configuration saved successfully.',
+    'sheets_connected' => 'Connected successfully to Spreadsheet ":title".',
+    'sheets_synced' => 'Successfully synced :sheets tabs (:rows rows) to ":title".',
+    'sheets_id_missing' => 'Google Spreadsheet ID / link is not filled in yet.',
+    'sheets_id_not_configured' => 'Spreadsheet ID is not configured yet.',
+    'sheets_sync_locked' => 'Sync is currently running in another process. Please wait a few seconds.',
+    'sheets_json_missing' => 'Service Account JSON file has not been uploaded.',
+    'sheets_json_invalid_fields' => 'Invalid Service Account JSON format (client_email / private_key not found).',
+    'sheets_json_invalid_type' => 'JSON file is not a valid Google Service Account credential.',
+    'sheets_json_invalid_key' => 'Private key inside the JSON file is invalid or corrupted.',
+    'sheets_jwt_sign_failed' => 'Failed to sign Service Account JWT token.',
+    'sheets_oauth_failed' => 'Google OAuth2 authentication failed: :error',
+    'sheets_oauth_no_token' => 'Google OAuth2 did not return an access_token.',
+    'sheets_access_failed' => 'Failed to access Google Spreadsheet: :error',
+    'sheets_clear_failed' => 'Failed to clear old sheet contents: :error',
+    'sheets_write_failed' => 'Failed to write data to Google Sheets: :error',
+    'sheets_formula_failed' => 'Failed to write image formulas to Google Sheets: :error',
+    'sheets_format_failed' => 'Failed to update Google Sheets layout/formatting: :error',
+];

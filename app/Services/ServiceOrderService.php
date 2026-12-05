@@ -36,7 +36,7 @@ class ServiceOrderService
 
             if ($serviceFee > 0 && $paidAmount > $serviceFee) {
                 throw ValidationException::withMessages([
-                    'paid_amount' => ['Nominal dibayar pelanggan tidak boleh melebihi harga jasa servis.'],
+                    'paid_amount' => [__('admin.service_paid_exceeds_fee')],
                 ]);
             }
 
@@ -127,7 +127,7 @@ class ServiceOrderService
 
             if ($nextFee < (float) $locked->paid_amount) {
                 throw ValidationException::withMessages([
-                    'service_fee' => ['Harga jasa tidak boleh lebih kecil dari nominal yang sudah dibayar pelanggan.'],
+                    'service_fee' => [__('admin.service_fee_below_paid')],
                 ]);
             }
 
@@ -206,14 +206,14 @@ class ServiceOrderService
 
             if ($locked->status === 'cancelled') {
                 throw ValidationException::withMessages([
-                    'status' => ['Tidak bisa mencatat pembayaran untuk order servis yang dibatalkan.'],
+                    'status' => [__('admin.service_payment_cancelled')],
                 ]);
             }
 
             $amount = round((float) $data['amount'], 2);
             if ($amount <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => ['Nominal pembayaran harus lebih dari 0.'],
+                    'amount' => [__('admin.service_payment_amount_positive')],
                 ]);
             }
 
@@ -223,7 +223,7 @@ class ServiceOrderService
             if ($currentFee > 0 && ($currentPaid + $amount) - $currentFee > 0.01) {
                 $remaining = round(max(0, $currentFee - $currentPaid), 2);
                 throw ValidationException::withMessages([
-                    'amount' => ["Nominal melebihi sisa tagihan servis ({$remaining})."],
+                    'amount' => [__('admin.service_payment_exceeds_remaining', ['remaining' => $remaining])],
                 ]);
             }
 

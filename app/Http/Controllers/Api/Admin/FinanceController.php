@@ -48,7 +48,7 @@ class FinanceController extends Controller
             $expenseAccount = Account::findOrFail($data['expense_account_id']);
             if ($expenseAccount->type !== 'expense') {
                 throw ValidationException::withMessages([
-                    'expense_account_id' => ['Akun tujuan harus bertipe expense/beban.'],
+                    'expense_account_id' => [__('admin.finance_expense_account_invalid')],
                 ]);
             }
 
@@ -148,7 +148,7 @@ class FinanceController extends Controller
 
             if ($existing) {
                 throw ValidationException::withMessages([
-                    'branch' => ["Shift kasir di {$data['branch']} masih terbuka. Tutup terlebih dahulu."],
+                    'branch' => [__('admin.finance_drawer_already_open', ['branch' => $data['branch']])],
                 ]);
             }
 
@@ -179,7 +179,7 @@ class FinanceController extends Controller
         $closedDrawer = DB::transaction(function () use ($cashDrawer, $data, $accounting) {
             $lockedDrawer = CashDrawer::lockForUpdate()->findOrFail($cashDrawer->id);
             if ($lockedDrawer->status !== 'open') {
-                throw ValidationException::withMessages(['drawer' => ['Shift ini sudah ditutup.']]);
+                throw ValidationException::withMessages(['drawer' => [__('admin.finance_drawer_already_closed')]]);
             }
 
             $balances = collect($accounting->computeAccountBalances())->keyBy('id');

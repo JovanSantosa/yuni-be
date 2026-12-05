@@ -67,12 +67,12 @@ class DeviceSeriesController extends Controller
     {
         if ($deviceSeries->products()->exists()) {
             return response()->json([
-                'message' => 'Tidak bisa hapus seri yang masih digunakan produk.',
+                'message' => __('admin.series_in_use'),
             ], 422);
         }
 
         $deviceSeries->delete();
 
-        return response()->json(['message' => 'Seri device berhasil dihapus.']);
+        return response()->json(['message' => __('admin.series_deleted')]);
     }
 }

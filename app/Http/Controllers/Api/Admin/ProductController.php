@@ -152,7 +152,7 @@ class ProductController extends Controller
                 $imei1 = ! empty($unitData['imei_1']) ? $imeiLookup->normalize($unitData['imei_1']) : null;
                 if ($imei1 && $imeiLookup->findActiveDuplicate($imei1)) {
                     throw ValidationException::withMessages([
-                        'unit.imei_1' => ["IMEI {$imei1} sudah terdaftar sebagai unit aktif di gudang."],
+                        'unit.imei_1' => [__('admin.imei_already_active', ['imei' => $imei1])],
                     ]);
                 }
 
@@ -245,7 +245,7 @@ class ProductController extends Controller
     {
         if ($product->units()->whereIn('status', ['sold', 'reserved'])->exists() || $product->saleItems()->exists()) {
             return response()->json([
-                'message' => 'Produk tidak dapat dihapus karena memiliki riwayat penjualan. Nonaktifkan saja produk ini agar tidak tampil di website.',
+                'message' => __('admin.product_has_sales'),
             ], 422);
         }
 
@@ -263,7 +263,7 @@ class ProductController extends Controller
             $product->delete();
         });
 
-        return response()->json(['message' => 'Produk beserta seluruh unit yang belum terjual berhasil dihapus.']);
+        return response()->json(['message' => __('admin.product_deleted')]);
     }
 
     // ── Catalog Image Management (Non-IMEI Accessories / Fallback Cover) ──
@@ -278,7 +278,7 @@ class ProductController extends Controller
         $newImages = $imageService->storeUploadedImages($request->file('images'), $product->id, null);
 
         return response()->json([
-            'message' => 'Gambar berhasil diupload.',
+            'message' => __('admin.image_uploaded'),
             'data' => $newImages,
         ]);
     }
@@ -286,11 +286,11 @@ class ProductController extends Controller
     public function destroyImage(Product $product, ProductImage $image, ProductImageService $imageService)
     {
         if ($image->product_id !== $product->id || $image->product_unit_id !== null) {
-            return response()->json(['message' => 'Gambar tidak ditemukan.'], 404);
+            return response()->json(['message' => __('admin.image_not_found')], 404);
         }
 
         $imageService->deleteImage($image);
 
-        return response()->json(['message' => 'Gambar berhasil dihapus.']);
+        return response()->json(['message' => __('admin.image_deleted')]);
     }
 }

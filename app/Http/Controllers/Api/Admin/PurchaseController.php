@@ -96,7 +96,7 @@ class PurchaseController extends Controller
         $payment = $purchaseService->payDebt($purchase, $data);
 
         return response()->json([
-            'message' => 'Pembayaran hutang berhasil dicatat.',
+            'message' => __('admin.purchase_debt_paid'),
             'data' => $payment,
             'purchase' => $purchase->fresh()->load('payments.account'),
         ]);

@@ -52,7 +52,7 @@ class InstallmentController extends Controller
         $payment = $posService->payInstallment($installment, $data);
 
         return response()->json([
-            'message' => 'Pembayaran angsuran berhasil dicatat.',
+            'message' => __('admin.installment_paid'),
             'data' => $payment,
             'plan' => $installment->fresh()->load('payments.account'),
         ]);

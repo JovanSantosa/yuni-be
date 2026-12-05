@@ -1,0 +1,110 @@
+<?php
+
+return [
+    // Auth & Profile
+    'auth_invalid_credentials' => 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    'auth_logged_out' => 'ออกจากระบบเรียบร้อยแล้ว',
+    'auth_current_password_mismatch' => 'รหัสผ่านปัจจุบันไม่ตรงกัน',
+    'auth_password_updated' => 'อัปเดตรหัสผ่านเรียบร้อยแล้ว',
+
+    // Master Catalog
+    'category_in_use' => 'ไม่สามารถลบหมวดหมู่ที่ยังมีสินค้าใช้งานอยู่ได้',
+    'category_deleted' => 'ลบหมวดหมู่เรียบร้อยแล้ว',
+    'brand_in_use' => 'ไม่สามารถลบแบรนด์ที่ยังมีสินค้าใช้งานอยู่ได้',
+    'brand_deleted' => 'ลบแบรนด์เรียบร้อยแล้ว',
+    'series_in_use' => 'ไม่สามารถลบซีรีส์เครื่องที่ยังมีสินค้าใช้งานอยู่ได้',
+    'series_deleted' => 'ลบซีรีส์เครื่องเรียบร้อยแล้ว',
+    'banner_deleted' => 'ลบแบนเนอร์เรียบร้อยแล้ว',
+    'faq_deleted' => 'ลบคำถามที่พบบ่อยเรียบร้อยแล้ว',
+    'testimonial_deleted' => 'ลบรีวิวลูกค้าเรียบร้อยแล้ว',
+    'settings_saved' => 'บันทึกการตั้งค่าเรียบร้อยแล้ว',
+    'image_uploaded' => 'อัปโหลดรูปภาพเรียบร้อยแล้ว',
+    'image_not_found' => 'ไม่พบรูปภาพ',
+    'image_deleted' => 'ลบรูปภาพเรียบร้อยแล้ว',
+
+    // Contacts
+    'customer_in_use' => 'ไม่สามารถลบลูกค้าที่ยังมีประวัติการขาย งานซ่อม รับซื้อคืน หรือผ่อนชำระได้',
+    'customer_deleted' => 'ลบข้อมูลลูกค้าเรียบร้อยแล้ว',
+    'supplier_in_use' => 'ไม่สามารถลบซัพพลายเออร์ที่ยังมีประวัติการสั่งซื้อได้',
+    'supplier_deleted' => 'ลบข้อมูลซัพพลายเออร์เรียบร้อยแล้ว',
+
+    // Products & Units & Transfers
+    'product_has_sales' => 'ไม่สามารถลบสินค้าที่มีประวัติการขายได้ กรุณาปิดการใช้งานแทนเพื่อซ่อนจากหน้าเว็บ',
+    'product_deleted' => 'ลบสินค้าและเครื่องที่ยังไม่ถูกขายทั้งหมดเรียบร้อยแล้ว',
+    'imei_already_active' => 'IMEI :imei ถูกลงทะเบียนเป็นเครื่องที่ใช้งานอยู่ในคลังแล้ว',
+    'imei_used_by_other' => 'IMEI :imei ถูกใช้งานโดยเครื่องอื่นอยู่แล้ว',
+    'unit_not_deletable' => 'ไม่สามารถลบเครื่องที่ขายแล้วหรือถูกจองไว้ได้',
+    'unit_deleted' => 'ลบเครื่องเรียบร้อยแล้ว',
+    'unit_photo_uploaded' => 'อัปโหลดรูปเครื่องเรียบร้อยแล้ว',
+    'unit_photo_not_found' => 'ไม่พบรูปเครื่อง',
+    'unit_photo_deleted' => 'ลบรูปเครื่องเรียบร้อยแล้ว',
+    'unit_repair_added' => 'เพิ่มค่าซ่อมเข้าสู่ต้นทุนเครื่อง (COGS) แล้ว',
+    'transfer_unit_unavailable' => 'เครื่องไม่พร้อมใช้งานในสาขาต้นทางที่เลือก',
+    'transfer_unit_required' => 'สินค้าแบบมีซีเรียลต้องเลือกเครื่อง IMEI ที่ระบุ',
+    'transfer_stock_insufficient' => 'สต็อกที่สาขา :branch ไม่เพียงพอ (คงเหลือ :available)',
+    'images_max_limit' => 'อัปโหลดได้สูงสุด 5 รูปต่อรายการ',
+    'images_remaining_slots' => 'เหลือช่องรูปภาพอีก :slots รูป (สูงสุด 5 รูป)',
+
+    // Purchases & Pay Debt
+    'purchase_unit_required' => 'สินค้า :product ต้องมีข้อมูลเครื่องอย่างน้อย 1 เครื่อง (IMEI/SN)',
+    'purchase_debt_amount_invalid' => 'จำนวนเงินที่ชำระต้องมากกว่า 0 และไม่เกินยอดหนี้คงเหลือ',
+    'purchase_debt_paid' => 'บันทึกการชำระหนี้ซัพพลายเออร์เรียบร้อยแล้ว',
+
+    // POS Sales, Installments & Returns
+    'pos_customer_required_installment' => 'ต้องเลือกลูกค้าสำหรับการทำรายการผ่อนชำระกับร้าน',
+    'pos_unit_not_available' => 'เครื่อง IMEI :imei มีสถานะ :status และไม่สามารถขายได้',
+    'pos_unit_wrong_branch' => 'เครื่อง IMEI :imei อยู่ที่สาขา :unit_branch กรุณาโอนย้ายสาขาก่อน',
+    'pos_serialized_unit_required' => 'สินค้า :product ต้องเลือกเครื่อง IMEI เฉพาะเจาะจง',
+    'pos_stock_insufficient' => 'สต็อก :product ที่สาขา :branch ไม่เพียงพอ (คงเหลือ :stock)',
+    'pos_discount_exceeds_subtotal' => 'ส่วนลดต้องไม่เกินยอดรวมย่อยของรายการ',
+    'pos_trade_in_imei_active' => 'IMEI เทิร์นเครื่อง :imei มีอยู่ในคลังสินค้าแล้ว',
+    'pos_installment_disallowed_downgrade' => 'ไม่สามารถใช้การผ่อนชำระได้เมื่อมูลค่าเครื่องเทิร์นสูงกว่ายอดซื้อ (กรณีเทิร์นดาวน์เกรด)',
+    'pos_dp_exceeds_total' => 'เงินดาวน์ต้องไม่เกินยอดคงเหลือ',
+    'installment_amount_invalid' => 'ยอดผ่อนชำระต้องมากกว่า 0 และไม่เกินยอดคงเหลือ',
+    'installment_paid' => 'บันทึกการชำระค่างวดเรียบร้อยแล้ว',
+    'return_min_one_item' => 'ต้องเลือกอย่างน้อย 1 รายการสำหรับการคืนสินค้า',
+    'return_exchange_single_unit' => 'การเปลี่ยนเครื่องเคลมประกันทำได้ครั้งละ 1 เครื่อง IMEI เท่านั้น',
+    'return_item_not_found' => 'ไม่พบรายการสินค้าในบิลขายนี้',
+    'return_already_refunded' => 'หนึ่งในรายการที่เลือกได้ทำการคืนเงินไปแล้วก่อนหน้านี้',
+    'return_unit_not_sold' => 'หนึ่งในเครื่องที่เลือกได้ทำการคืนสินค้าไปแล้วหรือไม่ได้อยู่ในสถานะขายแล้ว',
+    'return_exchange_imei_only' => 'การเปลี่ยนเครื่องใช้ได้เฉพาะสินค้าแบบเครื่อง IMEI เท่านั้น',
+    'return_replacement_unavailable' => 'เครื่องทดแทนไม่ได้อยู่ในสถานะพร้อมขาย',
+    'return_replacement_wrong_branch' => 'เครื่องทดแทนอยู่ที่สาขา :unit_branch ซึ่งต่างจากสาขาของบิลขาย (:sale_branch)',
+    'return_batch_success' => 'ดำเนินการคืนสินค้า :count รายการพร้อมกันเรียบร้อยแล้ว',
+    'return_single_success' => 'ดำเนินการคืนสินค้า / เคลมประกันเรียบร้อยแล้ว',
+
+    // Service Orders
+    'service_paid_exceeds_fee' => 'จำนวนเงินที่ลูกค้าชำระต้องไม่เกินค่าบริการซ่อม',
+    'service_fee_below_paid' => 'ค่าบริการซ่อมต้องไม่ต่ำกว่าจำนวนเงินที่ลูกค้าชำระไปแล้ว',
+    'service_payment_cancelled' => 'ไม่สามารถบันทึกการชำระเงินสำหรับใบซ่อมที่ถูกยกเลิกได้',
+    'service_payment_amount_positive' => 'จำนวนเงินที่ชำระต้องมากกว่า 0',
+    'service_payment_exceeds_remaining' => 'จำนวนเงินเกินยอดค้างชำระค่าซ่อม (:remaining)',
+    'service_payment_recorded' => 'บันทึกการชำระค่าซ่อมเรียบร้อยแล้ว',
+    'service_delete_has_financials' => 'ไม่สามารถลบใบซ่อมที่มีรายการชำระเงินหรือต้นทุนแล้วได้ กรุณาเปลี่ยนสถานะเป็นยกเลิกแทน',
+    'service_deleted' => 'ลบใบซ่อมเรียบร้อยแล้ว',
+
+    // Finance & Cash Drawer
+    'finance_expense_account_invalid' => 'บัญชีปลายทางต้องเป็นบัญชีประเภทค่าใช้จ่าย (Expense)',
+    'finance_drawer_already_open' => 'กะแคชเชียร์ที่สาขา :branch ยังเปิดอยู่ กรุณาปิดกะก่อน',
+    'finance_drawer_already_closed' => 'กะนี้ถูกปิดแล้ว',
+
+    // Google Sheets
+    'sheets_config_saved' => 'บันทึกการตั้งค่า Google Sheets เรียบร้อยแล้ว',
+    'sheets_connected' => 'เชื่อมต่อกับสเปรดชีต ":title" สำเร็จแล้ว',
+    'sheets_synced' => 'ซิงค์ :sheets แท็บ (:rows แถว) ไปยัง ":title" สำเร็จแล้ว',
+    'sheets_id_missing' => 'ยังไม่ได้กรอก Spreadsheet ID หรือลิงก์ Google Spreadsheet',
+    'sheets_id_not_configured' => 'ยังไม่ได้ตั้งค่า Spreadsheet ID',
+    'sheets_sync_locked' => 'กำลังซิงค์อยู่ในกระบวนการอื่น กรุณารอสักครู่',
+    'sheets_json_missing' => 'ยังไม่ได้อัปโหลดไฟล์ Service Account JSON',
+    'sheets_json_invalid_fields' => 'รูปแบบไฟล์ Service Account JSON ไม่ถูกต้อง (ไม่พบ client_email / private_key)',
+    'sheets_json_invalid_type' => 'ไฟล์ JSON ไม่ใช่ข้อมูลรับรอง Google Service Account ที่ถูกต้อง',
+    'sheets_json_invalid_key' => 'Private key ในไฟล์ JSON ไม่ถูกต้องหรือเสียหาย',
+    'sheets_jwt_sign_failed' => 'ไม่สามารถลงนามโทเค็น JWT ของ Service Account ได้',
+    'sheets_oauth_failed' => 'การยืนยันตัวตน Google OAuth2 ล้มเหลว: :error',
+    'sheets_oauth_no_token' => 'Google OAuth2 ไม่ได้ส่ง access_token กลับมา',
+    'sheets_access_failed' => 'ไม่สามารถเข้าถึง Google Spreadsheet: :error',
+    'sheets_clear_failed' => 'ล้างข้อมูลชีตเดิมไม่สำเร็จ: :error',
+    'sheets_write_failed' => 'เขียนข้อมูลลง Google Sheets ไม่สำเร็จ: :error',
+    'sheets_formula_failed' => 'เขียนสูตรรูปภาพลง Google Sheets ไม่สำเร็จ: :error',
+    'sheets_format_failed' => 'อัปเดตโครงสร้าง/รูปแบบ Google Sheets ไม่สำเร็จ: :error',
+];

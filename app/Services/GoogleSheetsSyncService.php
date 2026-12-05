@@ -71,7 +71,7 @@ class GoogleSheetsSyncService
             : $this->getSpreadsheetId();
 
         if ($spreadsheetId === '') {
-            throw new \RuntimeException('Spreadsheet ID / link Google Spreadsheet belum diisi.');
+            throw new \RuntimeException(__('admin.sheets_id_missing'));
         }
 
         $meta = $this->client->getSpreadsheetMetadata($spreadsheetId);
@@ -93,12 +93,12 @@ class GoogleSheetsSyncService
     {
         $spreadsheetId = $this->getSpreadsheetId();
         if ($spreadsheetId === '') {
-            throw new \RuntimeException('Spreadsheet ID belum dikonfigurasi.');
+            throw new \RuntimeException(__('admin.sheets_id_not_configured'));
         }
 
         $lock = Cache::lock('google_sheets_full_sync_lock', 90);
         if (! $lock->get()) {
-            throw new \RuntimeException('Sinkronisasi sedang berjalan di proses lain, silakan tunggu beberapa detik.');
+            throw new \RuntimeException(__('admin.sheets_sync_locked'));
         }
 
         try {

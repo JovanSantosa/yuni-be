@@ -46,13 +46,13 @@ class CategoryController extends Controller
     {
         if ($category->products()->exists()) {
             return response()->json([
-                'message' => 'Tidak bisa hapus kategori yang masih memiliki produk.',
+                'message' => __('admin.category_in_use'),
             ], 422);
         }
 
         $category->delete();
         Cache::forget('public.categories');
 
-        return response()->json(['message' => 'Kategori berhasil dihapus.']);
+        return response()->json(['message' => __('admin.category_deleted')]);
     }
 }

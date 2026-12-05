@@ -55,12 +55,12 @@ class BrandController extends Controller
     {
         if ($brand->products()->exists()) {
             return response()->json([
-                'message' => 'Tidak bisa hapus brand yang masih digunakan produk.',
+                'message' => __('admin.brand_in_use'),
             ], 422);
         }
 
         $brand->delete();
 
-        return response()->json(['message' => 'Brand berhasil dihapus.']);
+        return response()->json(['message' => __('admin.brand_deleted')]);
     }
 }

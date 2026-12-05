@@ -49,7 +49,7 @@ class BannerController extends Controller
     {
         $banner->delete(); // Observer handles file cleanup
 
-        return response()->json(['message' => 'Banner berhasil dihapus.']);
+        return response()->json(['message' => __('admin.banner_deleted')]);
     }
 
     private function storeBannerImage($file): string

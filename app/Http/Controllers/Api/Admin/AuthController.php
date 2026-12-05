@@ -27,7 +27,7 @@ class AuthController extends Controller
             );
 
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
+                'email' => [__('admin.auth_invalid_credentials')],
             ]);
         }
 
@@ -67,7 +67,7 @@ class AuthController extends Controller
 
         $user->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Logged out successfully.']);
+        return response()->json(['message' => __('admin.auth_logged_out')]);
     }
 
     public function user(Request $request)
@@ -92,7 +92,7 @@ class AuthController extends Controller
 
         if (! \Illuminate\Support\Facades\Hash::check($request->current_password, $user->password)) {
             throw ValidationException::withMessages([
-                'current_password' => ['Password saat ini tidak cocok.'],
+                'current_password' => [__('admin.auth_current_password_mismatch')],
             ]);
         }
 
@@ -108,6 +108,6 @@ class AuthController extends Controller
             actor: $user,
         );
 
-        return response()->json(['message' => 'Password berhasil diperbarui.']);
+        return response()->json(['message' => __('admin.auth_password_updated')]);
     }
 }

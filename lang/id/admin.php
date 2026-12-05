@@ -1,0 +1,110 @@
+<?php
+
+return [
+    // Auth & Profile
+    'auth_invalid_credentials' => 'Email atau password yang Anda masukkan salah.',
+    'auth_logged_out' => 'Berhasil keluar.',
+    'auth_current_password_mismatch' => 'Password saat ini tidak cocok.',
+    'auth_password_updated' => 'Password berhasil diperbarui.',
+
+    // Master Catalog (Category, Brand, Device Series, Banner, FAQ, Testimonial, Setting)
+    'category_in_use' => 'Tidak bisa hapus kategori yang masih memiliki produk.',
+    'category_deleted' => 'Kategori berhasil dihapus.',
+    'brand_in_use' => 'Tidak bisa hapus brand yang masih digunakan produk.',
+    'brand_deleted' => 'Brand berhasil dihapus.',
+    'series_in_use' => 'Tidak bisa hapus seri yang masih digunakan produk.',
+    'series_deleted' => 'Seri device berhasil dihapus.',
+    'banner_deleted' => 'Banner berhasil dihapus.',
+    'faq_deleted' => 'FAQ berhasil dihapus.',
+    'testimonial_deleted' => 'Testimoni berhasil dihapus.',
+    'settings_saved' => 'Pengaturan berhasil disimpan.',
+    'image_uploaded' => 'Gambar berhasil diupload.',
+    'image_not_found' => 'Gambar tidak ditemukan.',
+    'image_deleted' => 'Gambar berhasil dihapus.',
+
+    // Contacts (Customer & Supplier)
+    'customer_in_use' => 'Tidak bisa hapus pelanggan yang masih memiliki riwayat transaksi, servis, buyback, atau cicilan.',
+    'customer_deleted' => 'Pelanggan berhasil dihapus.',
+    'supplier_in_use' => 'Tidak bisa hapus supplier yang masih memiliki riwayat pembelian.',
+    'supplier_deleted' => 'Supplier berhasil dihapus.',
+
+    // Products & Units & Transfers
+    'product_has_sales' => 'Produk tidak dapat dihapus karena memiliki riwayat penjualan. Nonaktifkan saja produk ini agar tidak tampil di website.',
+    'product_deleted' => 'Produk beserta seluruh unit yang belum terjual berhasil dihapus.',
+    'imei_already_active' => 'IMEI :imei sudah terdaftar sebagai unit aktif di gudang.',
+    'imei_used_by_other' => 'IMEI :imei sudah dipakai unit aktif lain.',
+    'unit_not_deletable' => 'Unit yang sudah terjual atau terpesan tidak dapat dihapus.',
+    'unit_deleted' => 'Unit berhasil dihapus.',
+    'unit_photo_uploaded' => 'Foto unit berhasil diupload.',
+    'unit_photo_not_found' => 'Foto unit tidak ditemukan.',
+    'unit_photo_deleted' => 'Foto unit berhasil dihapus.',
+    'unit_repair_added' => 'Biaya servis ditambahkan ke HPP unit.',
+    'transfer_unit_unavailable' => 'Unit tidak tersedia di cabang asal yang dipilih.',
+    'transfer_unit_required' => 'Produk serialized wajib memilih unit IMEI.',
+    'transfer_stock_insufficient' => 'Stok di :branch tidak mencukupi (tersisa :available).',
+    'images_max_limit' => 'Maksimal 5 gambar per item.',
+    'images_remaining_slots' => 'Sisa slot foto hanya :slots gambar (maksimal 5).',
+
+    // Purchases & Pay Debt
+    'purchase_unit_required' => 'Produk :product memerlukan minimal 1 data unit (IMEI/SN).',
+    'purchase_debt_amount_invalid' => 'Nominal pembayaran harus lebih dari 0 dan tidak melebihi sisa hutang.',
+    'purchase_debt_paid' => 'Pembayaran hutang berhasil dicatat.',
+
+    // POS Sales, Installments & Returns
+    'pos_customer_required_installment' => 'Pelanggan wajib dipilih untuk transaksi cicilan toko.',
+    'pos_unit_not_available' => 'Unit IMEI :imei berstatus :status dan tidak bisa dijual.',
+    'pos_unit_wrong_branch' => 'Unit IMEI :imei berada di cabang :unit_branch, lakukan transfer cabang terlebih dahulu.',
+    'pos_serialized_unit_required' => 'Produk :product harus memilih unit IMEI spesifik.',
+    'pos_stock_insufficient' => 'Stok :product di :branch tidak mencukupi (tersisa :stock).',
+    'pos_discount_exceeds_subtotal' => 'Diskon tidak boleh melebihi subtotal transaksi.',
+    'pos_trade_in_imei_active' => 'IMEI Trade-In :imei sudah terdaftar aktif di gudang.',
+    'pos_installment_disallowed_downgrade' => 'Skema cicilan tidak berlaku jika nilai tukar tambah melebihi total penjualan (downgrade).',
+    'pos_dp_exceeds_total' => 'DP tidak boleh melebihi sisa tagihan.',
+    'installment_amount_invalid' => 'Nominal angsuran harus lebih dari 0 dan tidak melebihi sisa tagihan.',
+    'installment_paid' => 'Pembayaran angsuran berhasil dicatat.',
+    'return_min_one_item' => 'Minimal satu item harus dipilih untuk retur.',
+    'return_exchange_single_unit' => 'Tukar unit pengganti hanya berlaku 1 item unit IMEI per proses.',
+    'return_item_not_found' => 'Item tidak ditemukan pada transaksi ini.',
+    'return_already_refunded' => 'Salah satu item yang dipilih sudah pernah diretur refund sebelumnya.',
+    'return_unit_not_sold' => 'Unit pada salah satu item sudah pernah diretur atau tidak berstatus sold.',
+    'return_exchange_imei_only' => 'Tukar unit pengganti hanya berlaku untuk item unit IMEI.',
+    'return_replacement_unavailable' => 'Unit pengganti tidak berstatus available.',
+    'return_replacement_wrong_branch' => 'Unit pengganti berada di cabang :unit_branch, berbeda dengan cabang transaksi (:sale_branch).',
+    'return_batch_success' => ':count item retur berhasil diproses sekaligus.',
+    'return_single_success' => 'Retur / klaim garansi berhasil diproses.',
+
+    // Service Orders
+    'service_paid_exceeds_fee' => 'Nominal dibayar pelanggan tidak boleh melebihi harga jasa servis.',
+    'service_fee_below_paid' => 'Harga jasa tidak boleh lebih kecil dari nominal yang sudah dibayar pelanggan.',
+    'service_payment_cancelled' => 'Tidak bisa mencatat pembayaran untuk order servis yang dibatalkan.',
+    'service_payment_amount_positive' => 'Nominal pembayaran harus lebih dari 0.',
+    'service_payment_exceeds_remaining' => 'Nominal melebihi sisa tagihan servis (:remaining).',
+    'service_payment_recorded' => 'Pembayaran servis berhasil dicatat.',
+    'service_delete_has_financials' => 'Order servis yang sudah memiliki transaksi pembayaran atau modal kas tidak bisa dihapus. Ubah status menjadi Batal jika diperlukan.',
+    'service_deleted' => 'Order servis berhasil dihapus.',
+
+    // Finance & Cash Drawer
+    'finance_expense_account_invalid' => 'Akun tujuan harus bertipe expense/beban.',
+    'finance_drawer_already_open' => 'Shift kasir di :branch masih terbuka. Tutup terlebih dahulu.',
+    'finance_drawer_already_closed' => 'Shift ini sudah ditutup.',
+
+    // Google Sheets
+    'sheets_config_saved' => 'Konfigurasi Google Sheets berhasil disimpan.',
+    'sheets_connected' => 'Koneksi berhasil ke Spreadsheet ":title".',
+    'sheets_synced' => 'Berhasil sinkronisasi :sheets tab (:rows baris) ke ":title".',
+    'sheets_id_missing' => 'Spreadsheet ID / link Google Spreadsheet belum diisi.',
+    'sheets_id_not_configured' => 'Spreadsheet ID belum dikonfigurasi.',
+    'sheets_sync_locked' => 'Sinkronisasi sedang berjalan di proses lain, silakan tunggu beberapa detik.',
+    'sheets_json_missing' => 'File Service Account JSON belum diupload.',
+    'sheets_json_invalid_fields' => 'Format file Service Account JSON tidak valid (client_email / private_key tidak ditemukan).',
+    'sheets_json_invalid_type' => 'File JSON bukan kredensial Service Account Google yang valid.',
+    'sheets_json_invalid_key' => 'Private key di dalam file JSON tidak valid atau rusak.',
+    'sheets_jwt_sign_failed' => 'Gagal menandatangani token JWT Service Account.',
+    'sheets_oauth_failed' => 'Gagal autentikasi Google OAuth2: :error',
+    'sheets_oauth_no_token' => 'Google OAuth2 tidak mengembalikan access_token.',
+    'sheets_access_failed' => 'Gagal mengakses Google Spreadsheet: :error',
+    'sheets_clear_failed' => 'Gagal membersihkan isi sheet lama: :error',
+    'sheets_write_failed' => 'Gagal menulis data ke Google Sheets: :error',
+    'sheets_formula_failed' => 'Gagal menulis formula gambar ke Google Sheets: :error',
+    'sheets_format_failed' => 'Gagal memperbarui struktur/format Google Sheets: :error',
+];

@@ -31,13 +31,13 @@ class ProductImageService
 
         if ($remainingSlots <= 0) {
             throw ValidationException::withMessages([
-                'images' => ['Maksimal 5 gambar per item.'],
+                'images' => [__('admin.images_max_limit')],
             ]);
         }
 
         if (count($files) > $remainingSlots) {
             throw ValidationException::withMessages([
-                'images' => ["Sisa slot foto hanya {$remainingSlots} gambar (maksimal 5)."],
+                'images' => [__('admin.images_remaining_slots', ['slots' => $remainingSlots])],
             ]);
         }
 

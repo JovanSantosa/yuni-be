@@ -1,0 +1,110 @@
+<?php
+
+return [
+    // Auth & Profile
+    'auth_invalid_credentials' => '電子郵件或密碼不正確。',
+    'auth_logged_out' => '已成功登出。',
+    'auth_current_password_mismatch' => '目前密碼不相符。',
+    'auth_password_updated' => '密碼已成功更新。',
+
+    // Master Catalog
+    'category_in_use' => '無法刪除仍有商品使用的分類。',
+    'category_deleted' => '分類已成功刪除。',
+    'brand_in_use' => '無法刪除仍有商品使用的品牌。',
+    'brand_deleted' => '品牌已成功刪除。',
+    'series_in_use' => '無法刪除仍有商品使用的裝置系列。',
+    'series_deleted' => '裝置系列已成功刪除。',
+    'banner_deleted' => '橫幅廣告已成功刪除。',
+    'faq_deleted' => '常見問題已成功刪除。',
+    'testimonial_deleted' => '顧客評價已成功刪除。',
+    'settings_saved' => '設定已成功儲存。',
+    'image_uploaded' => '圖片上傳成功。',
+    'image_not_found' => '找不到圖片。',
+    'image_deleted' => '圖片已成功刪除。',
+
+    // Contacts
+    'customer_in_use' => '無法刪除仍有銷售、維修、收購或分期紀錄的顧客。',
+    'customer_deleted' => '顧客已成功刪除。',
+    'supplier_in_use' => '無法刪除仍有進貨紀錄的供應商。',
+    'supplier_deleted' => '供應商已成功刪除。',
+
+    // Products & Units & Transfers
+    'product_has_sales' => '此商品已有銷售紀錄，無法刪除。請改為停用以隱藏顯示。',
+    'product_deleted' => '商品及所有未售出機台已成功刪除。',
+    'imei_already_active' => 'IMEI :imei 已登記為倉庫中的啟用機台。',
+    'imei_used_by_other' => 'IMEI :imei 已被其他啟用機台使用。',
+    'unit_not_deletable' => '已售出或已保留的機台無法刪除。',
+    'unit_deleted' => '機台已成功刪除。',
+    'unit_photo_uploaded' => '機台照片上傳成功。',
+    'unit_photo_not_found' => '找不到機台照片。',
+    'unit_photo_deleted' => '機台照片已成功刪除。',
+    'unit_repair_added' => '維修成本已加入機台成本 (COGS)。',
+    'transfer_unit_unavailable' => '所選來源分店沒有此可用機台。',
+    'transfer_unit_required' => '序號商品必須選擇指定的 IMEI 機台。',
+    'transfer_stock_insufficient' => ':branch 庫存不足（剩餘 :available）。',
+    'images_max_limit' => '每個項目最多 5 張圖片。',
+    'images_remaining_slots' => '僅剩 :slots 個圖片欄位（最多 5 張）。',
+
+    // Purchases & Pay Debt
+    'purchase_unit_required' => '商品 :product 至少需要 1 筆機台資料（IMEI/SN）。',
+    'purchase_debt_amount_invalid' => '付款金額必須大於 0 且不可超過剩餘應付帳款。',
+    'purchase_debt_paid' => '應付帳款付款已成功記錄。',
+
+    // POS Sales, Installments & Returns
+    'pos_customer_required_installment' => '店內分期交易必須選擇顧客。',
+    'pos_unit_not_available' => 'IMEI 機台 :imei 狀態為 :status，無法銷售。',
+    'pos_unit_wrong_branch' => 'IMEI 機台 :imei 位於 :unit_branch 分店，請先進行調撥。',
+    'pos_serialized_unit_required' => '商品 :product 必須選擇指定的 IMEI 機台。',
+    'pos_stock_insufficient' => ':branch 的 :product 庫存不足（剩餘 :stock）。',
+    'pos_discount_exceeds_subtotal' => '折扣不可超過交易小計。',
+    'pos_trade_in_imei_active' => '舊換新 IMEI :imei 已存在於目前庫存中。',
+    'pos_installment_disallowed_downgrade' => '若舊換新折抵高於購買總額（降級折現），則不適用分期方案。',
+    'pos_dp_exceeds_total' => '頭期款不可超過應付總額。',
+    'installment_amount_invalid' => '分期繳款金額必須大於 0 且不可超過剩餘餘額。',
+    'installment_paid' => '分期繳款已成功記錄。',
+    'return_min_one_item' => '請至少選擇 1 個退貨項目。',
+    'return_exchange_single_unit' => '保固換機每次僅限處理 1 台 IMEI 機台。',
+    'return_item_not_found' => '此交易中找不到該項目。',
+    'return_already_refunded' => '所選項目之一先前已辦理過退款退貨。',
+    'return_unit_not_sold' => '所選機台之一已退貨或非已售出狀態。',
+    'return_exchange_imei_only' => '換機僅適用於 IMEI 機台項目。',
+    'return_replacement_unavailable' => '替換機台目前非可售狀態。',
+    'return_replacement_wrong_branch' => '替換機台位於 :unit_branch 分店，與交易分店（:sale_branch）不同。',
+    'return_batch_success' => '已成功一次處理 :count 筆退貨項目。',
+    'return_single_success' => '退貨／保固申請已成功處理。',
+
+    // Service Orders
+    'service_paid_exceeds_fee' => '顧客實付金額不可超過維修服務費。',
+    'service_fee_below_paid' => '維修服務費不可低於顧客已支付的金額。',
+    'service_payment_cancelled' => '無法為已取消的維修單記錄付款。',
+    'service_payment_amount_positive' => '付款金額必須大於 0。',
+    'service_payment_exceeds_remaining' => '金額超過維修單剩餘應付餘額（:remaining）。',
+    'service_payment_recorded' => '維修付款已成功記錄。',
+    'service_delete_has_financials' => '已有付款或成本分錄的維修單無法刪除，請改為將狀態設為已取消。',
+    'service_deleted' => '維修單已成功刪除。',
+
+    // Finance & Cash Drawer
+    'finance_expense_account_invalid' => '目標科目必須為費用（Expense）類型科目。',
+    'finance_drawer_already_open' => ':branch 的收銀班別尚未關閉，請先關帳。',
+    'finance_drawer_already_closed' => '此班別已關閉。',
+
+    // Google Sheets
+    'sheets_config_saved' => 'Google Sheets 設定已成功儲存。',
+    'sheets_connected' => '已成功連線至試算表「:title」。',
+    'sheets_synced' => '已成功同步 :sheets 個分頁（共 :rows 列）至「:title」。',
+    'sheets_id_missing' => '尚未填寫 Google 試算表 ID 或連結。',
+    'sheets_id_not_configured' => '尚未設定試算表 ID。',
+    'sheets_sync_locked' => '另一個程序正在進行同步，請稍候數秒。',
+    'sheets_json_missing' => '尚未上傳 Service Account JSON 憑證檔案。',
+    'sheets_json_invalid_fields' => 'Service Account JSON 格式無效（找不到 client_email / private_key）。',
+    'sheets_json_invalid_type' => 'JSON 檔案不是有效的 Google Service Account 憑證。',
+    'sheets_json_invalid_key' => 'JSON 檔案中的私鑰無效或已損毀。',
+    'sheets_jwt_sign_failed' => '無法簽署 Service Account JWT 權杖。',
+    'sheets_oauth_failed' => 'Google OAuth2 驗證失敗：:error',
+    'sheets_oauth_no_token' => 'Google OAuth2 未回傳 access_token。',
+    'sheets_access_failed' => '無法存取 Google 試算表：:error',
+    'sheets_clear_failed' => '清除舊工作表內容失敗：:error',
+    'sheets_write_failed' => '寫入資料至 Google Sheets 失敗：:error',
+    'sheets_formula_failed' => '寫入圖片公式至 Google Sheets 失敗：:error',
+    'sheets_format_failed' => '更新 Google Sheets 版面格式失敗：:error',
+];

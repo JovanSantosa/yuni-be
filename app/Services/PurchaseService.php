@@ -63,7 +63,7 @@ class PurchaseService
                     $unitsInput = $itemData['units'] ?? [];
                     if (empty($unitsInput)) {
                         throw ValidationException::withMessages([
-                            'items' => ["Produk {$product->name} memerlukan minimal 1 data unit (IMEI/SN)."],
+                            'items' => [__('admin.purchase_unit_required', ['product' => $product->name])],
                         ]);
                     }
 
@@ -83,7 +83,7 @@ class PurchaseService
                         $imei1 = ! empty($unitInput['imei_1']) ? $this->imeiLookup->normalize($unitInput['imei_1']) : null;
                         if ($imei1 && $this->imeiLookup->findActiveDuplicate($imei1)) {
                             throw ValidationException::withMessages([
-                                'imei_1' => ["IMEI {$imei1} sudah terdaftar sebagai unit aktif di gudang."],
+                                'imei_1' => [__('admin.imei_already_active', ['imei' => $imei1])],
                             ]);
                         }
 
@@ -247,7 +247,7 @@ class PurchaseService
 
             if ($amount <= 0 || $amount > (float) $purchase->remaining_debt) {
                 throw ValidationException::withMessages([
-                    'amount' => ['Nominal pembayaran harus lebih dari 0 dan tidak melebihi sisa hutang.'],
+                    'amount' => [__('admin.purchase_debt_amount_invalid')],
                 ]);
             }
 

@@ -50,12 +50,12 @@ class SupplierController extends Controller
     {
         if ($supplier->purchases()->exists()) {
             return response()->json([
-                'message' => 'Tidak bisa hapus supplier yang masih memiliki riwayat pembelian.',
+                'message' => __('admin.supplier_in_use'),
             ], 422);
         }
 
         $supplier->delete();
 
-        return response()->json(['message' => 'Supplier berhasil dihapus.']);
+        return response()->json(['message' => __('admin.supplier_deleted')]);
     }
 }
