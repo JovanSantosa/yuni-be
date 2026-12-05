@@ -14,6 +14,7 @@ class UpdateSettingRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'site_title' => ['nullable', 'string', 'max:100'],
             'hero_title' => ['nullable'],
             'hero_subtitle' => ['nullable'],
             'hero_image' => ['nullable', 'string', 'max:500'],

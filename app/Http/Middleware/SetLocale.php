@@ -13,7 +13,7 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->header('Accept-Language');
+        $locale = $request->query('lang') ?: $request->header('Accept-Language');
 
         // Normalize locale (e.g. zh, zh-TW, zh_TW -> zh-TW)
         if ($locale) {

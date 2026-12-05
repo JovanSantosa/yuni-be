@@ -58,22 +58,39 @@ class Setting extends Model
 
     /**
      * Resolve a translated value for the current locale with fallback to 'id'
+     * when the target locale value is missing or blank.
      */
     public static function resolveLocalizedValue(mixed $value, ?string $locale = null): mixed
     {
-        if (!$value) {
+        if (! $value) {
             return $value;
         }
 
         $locale = $locale ?: app()->getLocale();
 
+        $pickFirstNonEmpty = static function (array $map) use ($locale): mixed {
+            if (array_key_exists($locale, $map) && trim((string) $map[$locale]) !== '') {
+                return $map[$locale];
+            }
+            if (array_key_exists('id', $map) && trim((string) $map['id']) !== '') {
+                return $map['id'];
+            }
+            foreach ($map as $candidate) {
+                if (trim((string) $candidate) !== '') {
+                    return $candidate;
+                }
+            }
+
+            return '';
+        };
+
         if (is_string($value) && str_starts_with(trim($value), '{')) {
             $decoded = json_decode($value, true);
             if (is_array($decoded)) {
-                return $decoded[$locale] ?? $decoded['id'] ?? reset($decoded) ?? $value;
+                return $pickFirstNonEmpty($decoded);
             }
         } elseif (is_array($value)) {
-            return $value[$locale] ?? $value['id'] ?? reset($value) ?? '';
+            return $pickFirstNonEmpty($value);
         }
 
         return $value;

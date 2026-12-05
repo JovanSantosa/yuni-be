@@ -26,22 +26,7 @@ class Faq extends Model
 
     public static function resolveLocalized(mixed $value, ?string $locale = null): string
     {
-        if (!$value) {
-            return '';
-        }
-
-        $locale = $locale ?: app()->getLocale();
-
-        if (is_string($value) && str_starts_with(trim($value), '{')) {
-            $decoded = json_decode($value, true);
-            if (is_array($decoded)) {
-                return $decoded[$locale] ?? $decoded['id'] ?? reset($decoded) ?? $value;
-            }
-        } elseif (is_array($value)) {
-            return $value[$locale] ?? $value['id'] ?? reset($value) ?? '';
-        }
-
-        return (string)$value;
+        return (string) Setting::resolveLocalizedValue($value, $locale);
     }
 
     public function getQuestionLocalizedAttribute(): string

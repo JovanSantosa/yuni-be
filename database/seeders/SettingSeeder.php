@@ -10,6 +10,7 @@ class SettingSeeder extends Seeder
     public function run(): void
     {
         $settings = [
+            'site_title' => 'Yuni Counter',
             'hero_title' => json_encode([
                 'id' => 'Konter HP Terpercaya di Taichung',
                 'zh-TW' => '台中最值得信賴的手機專賣店',
