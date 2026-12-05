@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Models\ServicePayment;
 use App\Models\Setting;
 use App\Services\AccountingService;
@@ -24,9 +25,23 @@ class DashboardController extends Controller
         $monthStart = Carbon::now()->startOfMonth()->toDateString();
         $monthEnd = Carbon::now()->endOfMonth()->toDateString();
 
-        $todaySales = (float) Sale::where('status', 'completed')
-            ->whereDate('sale_date', $today)
-            ->sum('total_amount');
+        $todayActiveSalesQuery = Sale::whereDate('sale_date', $today)
+            ->where(function ($q) {
+                $q->whereIn('status', ['completed', 'partial_refund'])
+                    ->orWhere(function ($rq) {
+                        $rq->where('status', 'refunded')
+                            ->whereHas('returns', fn ($retQ) => $retQ->where('return_type', 'refund'));
+                    });
+            });
+        $todayReturnedSaleIds = (clone $todayActiveSalesQuery)
+            ->whereIn('status', ['partial_refund', 'refunded'])
+            ->pluck('id');
+        $todayRefundedAmount = $todayReturnedSaleIds->isNotEmpty()
+            ? (float) SaleReturn::whereIn('sale_id', $todayReturnedSaleIds)
+                ->where('return_type', 'refund')
+                ->sum('refund_amount')
+            : 0.0;
+        $todaySales = max(0.0, (float) (clone $todayActiveSalesQuery)->sum('total_amount') - $todayRefundedAmount);
         $todayServicePayments = (float) ServicePayment::whereDate('payment_date', $today)->sum('amount');
 
         $monthPnl = $accounting->getProfitAndLoss($monthStart, $monthEnd);

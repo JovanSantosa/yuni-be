@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Sale;
+use App\Models\SaleReturn;
 use App\Services\PosSaleService;
 use Illuminate\Http\Request;
 
@@ -18,6 +21,7 @@ class PosController extends Controller
             'items.productUnit',
             'installmentPlan',
             'tradeIns',
+            'returns',
         ]);
 
         if ($request->filled('branch') && $request->branch !== 'all') {
@@ -43,20 +47,52 @@ class PosController extends Controller
             });
         }
 
-        $completedBase = (clone $query)->where('status', 'completed');
-        $totalRevenue = round((float) (clone $completedBase)->sum('total_amount'), 2);
-        $totalCogs = round((float) (clone $completedBase)->sum('total_cogs'), 2);
-        $grossProfit = round((float) (clone $completedBase)->sum('gross_profit'), 2);
-        $totalPaid = round((float) (clone $completedBase)->sum('paid_amount'), 2);
-        $totalTradeInPayout = round((float) (clone $completedBase)
+        $activeCountBase = (clone $query)->whereIn('status', ['completed', 'partial_refund']);
+        $activeFinancialBase = (clone $query)->where(function ($q) {
+            $q->whereIn('status', ['completed', 'partial_refund'])
+                ->orWhere(function ($rq) {
+                    $rq->where('status', 'refunded')
+                        ->whereHas('returns', fn ($retQ) => $retQ->where('return_type', 'refund'));
+                });
+        });
+
+        $returnedSaleIds = (clone $query)
+            ->whereIn('status', ['partial_refund', 'refunded'])
+            ->whereHas('returns', fn ($q) => $q->where('return_type', 'refund'))
+            ->pluck('id');
+
+        $returnRefundRevenue = 0.0;
+        $returnCashRefund = 0.0;
+        $returnedCogs = 0.0;
+
+        if ($returnedSaleIds->isNotEmpty()) {
+            $refundRows = SaleReturn::with(['saleItem', 'productUnit'])
+                ->whereIn('sale_id', $returnedSaleIds)
+                ->where('return_type', 'refund')
+                ->get();
+
+            $cogsLookup = $this->buildReturnCogsLookup($refundRows->pluck('id')->all());
+
+            $returnRefundRevenue = round((float) $refundRows->sum('refund_amount'), 2);
+            $returnCashRefund = round((float) $refundRows->whereNotNull('account_id')->sum('refund_amount'), 2);
+            $returnedCogs = round((float) $refundRows->sum(fn (SaleReturn $ret) => $this->resolveReturnedCogs($ret, $cogsLookup)), 2);
+        }
+
+        $totalRevenue = round((float) (clone $activeFinancialBase)->sum('total_amount') - $returnRefundRevenue, 2);
+        $totalCogs = round((float) (clone $activeFinancialBase)->sum('total_cogs') - $returnedCogs, 2);
+        $grossProfit = round((float) (clone $activeFinancialBase)->sum('gross_profit') - $returnRefundRevenue + $returnedCogs, 2);
+        $totalPaid = round(max(0, (float) (clone $activeFinancialBase)->sum('paid_amount') - $returnCashRefund), 2);
+        $totalTradeInPayout = round((float) (clone $activeCountBase)
             ->selectRaw('COALESCE(SUM(CASE WHEN trade_in_amount > total_amount THEN trade_in_amount - total_amount ELSE 0 END), 0) as payout_total')
             ->value('payout_total'), 2);
-        $totalDiscount = round((float) (clone $completedBase)->sum('discount_amount'), 2);
-        $completedCount = (clone $completedBase)->count();
+        $totalDiscount = round((float) (clone $activeCountBase)->sum('discount_amount'), 2);
+        $completedCount = (clone $activeCountBase)->count();
 
-        $refundedBase = (clone $query)->where('status', 'refunded');
-        $refundedCount = (clone $refundedBase)->count();
-        $refundedAmount = round((float) (clone $refundedBase)->sum('total_amount'), 2);
+        $legacyRefundedBase = (clone $query)
+            ->where('status', 'refunded')
+            ->whereDoesntHave('returns', fn ($q) => $q->where('return_type', 'refund'));
+        $refundedCount = (clone $query)->whereIn('status', ['refunded', 'partial_refund'])->count();
+        $refundedAmount = round((float) (clone $legacyRefundedBase)->sum('total_amount') + $returnRefundRevenue, 2);
 
         $summary = [
             'completed_count' => $completedCount,
@@ -72,11 +108,84 @@ class PosController extends Controller
         ];
 
         $perPage = max(1, min((int) ($request->per_page ?? 20), 100));
-        $paginated = $query->orderByDesc('sale_date')->orderByDesc('id')->paginate($perPage);
+        $paginated = $query->with(['returns.saleItem', 'returns.productUnit'])
+            ->orderByDesc('sale_date')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        $pageReturnIds = $paginated->getCollection()
+            ->flatMap(fn (Sale $s) => $s->returns->where('return_type', 'refund')->pluck('id'))
+            ->unique()
+            ->values()
+            ->all();
+        $pageCogsLookup = $this->buildReturnCogsLookup($pageReturnIds);
+
+        $paginated->getCollection()->transform(function (Sale $s) use ($pageCogsLookup) {
+            $refunds = $s->returns->where('return_type', 'refund');
+            if ($s->status === 'refunded' && $refunds->isEmpty()) {
+                $s->setAttribute('net_total_amount', 0.0);
+                $s->setAttribute('net_total_cogs', 0.0);
+                $s->setAttribute('net_gross_profit', 0.0);
+
+                return $s;
+            }
+
+            $refundSum = round((float) $refunds->sum('refund_amount'), 2);
+            $cogsBackSum = round((float) $refunds->sum(fn (SaleReturn $ret) => $this->resolveReturnedCogs($ret, $pageCogsLookup)), 2);
+
+            $s->setAttribute('net_total_amount', round((float) $s->total_amount - $refundSum, 2));
+            $s->setAttribute('net_total_cogs', round((float) $s->total_cogs - $cogsBackSum, 2));
+            $s->setAttribute('net_gross_profit', round((float) $s->gross_profit - $refundSum + $cogsBackSum, 2));
+
+            return $s;
+        });
 
         return response()->json(array_merge($paginated->toArray(), [
             'summary' => $summary,
         ]));
+    }
+
+    /**
+     * @param  array<int, int|string>  $returnIds
+     * @return array{journaled: \Illuminate\Support\Collection, cogs_by_id: \Illuminate\Support\Collection}
+     */
+    private function buildReturnCogsLookup(array $returnIds): array
+    {
+        if (empty($returnIds)) {
+            return ['journaled' => collect(), 'cogs_by_id' => collect()];
+        }
+
+        $cogsById = JournalLine::query()
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->join('accounts', 'accounts.id', '=', 'journal_lines.account_id')
+            ->where('journal_entries.reference_type', SaleReturn::class)
+            ->whereIn('journal_entries.reference_id', $returnIds)
+            ->where('accounts.code', '5001')
+            ->selectRaw('journal_entries.reference_id as return_id, SUM(journal_lines.credit) as cogs_back')
+            ->groupBy('journal_entries.reference_id')
+            ->pluck('cogs_back', 'return_id');
+
+        $journaled = JournalEntry::query()
+            ->where('reference_type', SaleReturn::class)
+            ->whereIn('reference_id', $returnIds)
+            ->pluck('reference_id')
+            ->flip();
+
+        return ['journaled' => $journaled, 'cogs_by_id' => $cogsById];
+    }
+
+    private function resolveReturnedCogs(SaleReturn $ret, array $lookup): float
+    {
+        if ($lookup['journaled']->has($ret->id)) {
+            return (float) ($lookup['cogs_by_id'][$ret->id] ?? 0.0);
+        }
+        if ($ret->productUnit && $ret->productUnit->status === 'returned') {
+            return 0.0;
+        }
+
+        return $ret->saleItem
+            ? (float) $ret->saleItem->unit_cogs * ($ret->saleItem->product_unit_id ? 1 : (int) $ret->saleItem->qty)
+            : 0.0;
     }
 
     public function saleShow(Sale $sale)
@@ -142,7 +251,9 @@ class PosController extends Controller
     public function processReturn(Request $request, Sale $sale, PosSaleService $posService)
     {
         $data = $request->validate([
-            'sale_item_id' => ['required', 'exists:sale_items,id'],
+            'sale_item_id' => ['required_without:sale_item_ids', 'nullable', 'exists:sale_items,id'],
+            'sale_item_ids' => ['required_without:sale_item_id', 'nullable', 'array', 'min:1'],
+            'sale_item_ids.*' => ['integer', 'distinct', 'exists:sale_items,id'],
             'return_type' => ['required', 'in:refund,exchange'],
             'reason' => ['required', 'string', 'max:255'],
             'restock' => ['boolean'],
@@ -150,6 +261,20 @@ class PosController extends Controller
             'account_id' => ['nullable', 'exists:accounts,id'],
             'replacement_unit_id' => ['required_if:return_type,exchange', 'nullable', 'exists:product_units,id'],
         ]);
+
+        if (! empty($data['sale_item_ids']) && count($data['sale_item_ids']) > 1) {
+            $returns = $posService->processReturnBatch($sale, $data);
+
+            return response()->json([
+                'message' => count($returns) . ' item retur berhasil diproses sekaligus.',
+                'data' => $returns[0],
+                'returns' => $returns,
+            ], 201);
+        }
+
+        if (empty($data['sale_item_id']) && ! empty($data['sale_item_ids'])) {
+            $data['sale_item_id'] = $data['sale_item_ids'][0];
+        }
 
         $return = $posService->processReturn($sale, $data);
 
