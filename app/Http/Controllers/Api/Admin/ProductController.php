@@ -149,12 +149,14 @@ class ProductController extends Controller
             ]);
 
             if ($isSerialized && $unitData) {
-                $imei1 = ! empty($unitData['imei_1']) ? $imeiLookup->normalize($unitData['imei_1']) : null;
-                if ($imei1 && $imeiLookup->findActiveDuplicate($imei1)) {
-                    throw ValidationException::withMessages([
-                        'unit.imei_1' => [__('admin.imei_already_active', ['imei' => $imei1])],
-                    ]);
-                }
+                $ids = $imeiLookup->resolveIdentifiers(
+                    $unitData['imei_1'] ?? null,
+                    $unitData['imei_2'] ?? null,
+                    $unitData['serial_number'] ?? null,
+                    'create',
+                    'unit.',
+                );
+                $imei1 = $ids['imei_1'];
 
                 $unitCost = (float) ($unitData['cost_price'] ?? 0);
                 $unitSelling = isset($unitData['selling_price']) && $unitData['selling_price'] !== ''
@@ -164,8 +166,8 @@ class ProductController extends Controller
                 $unit = ProductUnit::create([
                     'product_id' => $product->id,
                     'imei_1' => $imei1,
-                    'imei_2' => ! empty($unitData['imei_2']) ? $imeiLookup->normalize($unitData['imei_2']) : null,
-                    'serial_number' => $unitData['serial_number'] ?? null,
+                    'imei_2' => $ids['imei_2'],
+                    'serial_number' => $ids['serial_number'],
                     'tac' => $imei1 && strlen($imei1) >= 8 ? substr($imei1, 0, 8) : null,
                     'storage' => $unitData['storage'] ?? null,
                     'color' => $unitData['color'] ?? null,
@@ -191,7 +193,7 @@ class ProductController extends Controller
                 if (! empty($data['record_as_opening_capital']) && $unitCost > 0) {
                     $accounting->postJournal(
                         now()->toDateString(),
-                        "Stok Awal Unit {$product->name} ({$imei1})",
+                        "Stok Awal Unit {$product->name} (" . ($imei1 ?? $ids['serial_number']) . ')',
                         [
                             ['code' => '1201', 'debit' => $unitCost, 'memo' => 'Persediaan stok awal'],
                             ['code' => '3001', 'credit' => $unitCost, 'memo' => 'Modal awal stok unit'],

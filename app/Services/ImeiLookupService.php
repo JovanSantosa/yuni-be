@@ -10,6 +10,7 @@ use App\Models\ProductUnit;
 use App\Models\Setting;
 use App\Models\TacDevice;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 
 class ImeiLookupService
 {
@@ -19,6 +20,123 @@ class ImeiLookupService
     public function normalize(string $raw): string
     {
         return preg_replace('/\D+/', '', $raw) ?? '';
+    }
+
+    /**
+     * Normalize a serial number (alphanumeric): trim, drop inner whitespace, upper-case.
+     * Letters are preserved (unlike IMEI, which is digits only).
+     */
+    public function normalizeSerial(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $clean = mb_strtoupper(preg_replace('/\s+/u', '', trim($raw)) ?? '');
+
+        return $clean === '' ? null : $clean;
+    }
+
+    /**
+     * Resolve + validate the identifiers (IMEI 1, IMEI 2, Serial Number) of a unit being saved.
+     *
+     * - IMEI fields are digits only. If IMEI 1 contains letters it is really a serial number
+     *   (e.g. iPad Wi-Fi without IMEI) and is moved to the serial number instead of being stripped.
+     * - At least one of IMEI 1 / Serial Number is required (unless $requireIdentifier is false).
+     * - IMEI 1 and Serial Number must not belong to another active unit. When $existing is given
+     *   (edit), a value left unchanged is not re-checked so legacy data never blocks unrelated edits.
+     *
+     * @param  string  $context  'create' | 'update' | 'trade_in' (picks the error message + error key)
+     * @param  string  $keyPrefix  prefix for validation error keys (e.g. "unit." for nested payloads)
+     * @return array{imei_1: ?string, imei_2: ?string, serial_number: ?string}
+     */
+    public function resolveIdentifiers(
+        ?string $imei1,
+        ?string $imei2,
+        ?string $serial,
+        string $context = 'create',
+        string $keyPrefix = '',
+        ?ProductUnit $existing = null,
+        bool $requireIdentifier = true,
+    ): array {
+        $ignoreUnitId = $existing?->id;
+        $key = fn (string $field) => $context === 'trade_in' ? 'trade_ins' : $keyPrefix . $field;
+
+        $serialNorm = $this->normalizeSerial($serial);
+
+        $imei1Raw = trim((string) $imei1);
+        $imei1Norm = null;
+        if ($imei1Raw !== '') {
+            if (preg_match('/\p{L}/u', $imei1Raw)) {
+                $asSerial = $this->normalizeSerial($imei1Raw);
+                if ($serialNorm === null || $serialNorm === $asSerial) {
+                    $serialNorm = $asSerial;
+                } else {
+                    throw ValidationException::withMessages([
+                        $key('imei_1') => [__('admin.unit_imei_letters')],
+                    ]);
+                }
+            } else {
+                $imei1Norm = $this->normalize($imei1Raw) ?: null;
+            }
+        }
+
+        $imei2Raw = trim((string) $imei2);
+        $imei2Norm = null;
+        if ($imei2Raw !== '') {
+            if (preg_match('/\p{L}/u', $imei2Raw)) {
+                throw ValidationException::withMessages([
+                    $key('imei_2') => [__('admin.unit_imei_letters')],
+                ]);
+            }
+            $imei2Norm = $this->normalize($imei2Raw) ?: null;
+        }
+
+        if ($requireIdentifier && $imei1Norm === null && $serialNorm === null) {
+            throw ValidationException::withMessages([
+                $key('imei_1') => [__($context === 'trade_in' ? 'admin.pos_trade_in_identifier_required' : 'admin.unit_identifier_required')],
+            ]);
+        }
+
+        if ($imei1Norm !== null && $imei1Norm !== ($existing?->imei_1 ?: null) && $this->findActiveDuplicate($imei1Norm, $ignoreUnitId)) {
+            $msg = match ($context) {
+                'trade_in' => __('admin.pos_trade_in_imei_active', ['imei' => $imei1Norm]),
+                'update' => __('admin.imei_used_by_other', ['imei' => $imei1Norm]),
+                default => __('admin.imei_already_active', ['imei' => $imei1Norm]),
+            };
+            throw ValidationException::withMessages([$key('imei_1') => [$msg]]);
+        }
+
+        if ($serialNorm !== null && $serialNorm !== $this->normalizeSerial($existing?->serial_number) && $this->findActiveDuplicateSerial($serialNorm, $ignoreUnitId)) {
+            $msg = match ($context) {
+                'trade_in' => __('admin.pos_trade_in_serial_active', ['serial' => $serialNorm]),
+                'update' => __('admin.serial_used_by_other', ['serial' => $serialNorm]),
+                default => __('admin.serial_already_active', ['serial' => $serialNorm]),
+            };
+            throw ValidationException::withMessages([$key('serial_number') => [$msg]]);
+        }
+
+        return [
+            'imei_1' => $imei1Norm,
+            'imei_2' => $imei2Norm,
+            'serial_number' => $serialNorm,
+        ];
+    }
+
+    /**
+     * Check whether a serial number currently belongs to an active/unsold unit (case-insensitive).
+     */
+    public function findActiveDuplicateSerial(string $serial, ?int $ignoreUnitId = null): ?ProductUnit
+    {
+        $query = ProductUnit::with('product')
+            ->whereRaw('UPPER(serial_number) = ?', [mb_strtoupper($serial)])
+            ->whereIn('status', ['available', 'reserved', 'in_service']);
+
+        if ($ignoreUnitId !== null) {
+            $query->where('id', '!=', $ignoreUnitId);
+        }
+
+        return $query->first();
     }
 
     /**

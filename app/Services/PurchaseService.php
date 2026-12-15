@@ -80,19 +80,19 @@ class PurchaseService
                     ]);
 
                     foreach ($unitsInput as $unitInput) {
-                        $imei1 = ! empty($unitInput['imei_1']) ? $this->imeiLookup->normalize($unitInput['imei_1']) : null;
-                        if ($imei1 && $this->imeiLookup->findActiveDuplicate($imei1)) {
-                            throw ValidationException::withMessages([
-                                'imei_1' => [__('admin.imei_already_active', ['imei' => $imei1])],
-                            ]);
-                        }
+                        $ids = $this->imeiLookup->resolveIdentifiers(
+                            $unitInput['imei_1'] ?? null,
+                            $unitInput['imei_2'] ?? null,
+                            $unitInput['serial_number'] ?? null,
+                        );
+                        $imei1 = $ids['imei_1'];
 
                         ProductUnit::create([
                             'product_id' => $product->id,
                             'purchase_item_id' => $purchaseItem->id,
                             'imei_1' => $imei1,
-                            'imei_2' => ! empty($unitInput['imei_2']) ? $this->imeiLookup->normalize($unitInput['imei_2']) : null,
-                            'serial_number' => $unitInput['serial_number'] ?? null,
+                            'imei_2' => $ids['imei_2'],
+                            'serial_number' => $ids['serial_number'],
                             'tac' => $imei1 && strlen($imei1) >= 8 ? substr($imei1, 0, 8) : null,
                             'storage' => $unitInput['storage'] ?? null,
                             'ram' => $unitInput['ram'] ?? null,

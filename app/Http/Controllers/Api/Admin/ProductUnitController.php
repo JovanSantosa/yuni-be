@@ -79,19 +79,18 @@ class ProductUnitController extends Controller
 
         $unit = DB::transaction(function () use ($data, $inventorySync, $imeiLookup, $accounting) {
             $product = Product::with(['brand', 'deviceSeries'])->findOrFail($data['product_id']);
-            $imei1 = ! empty($data['imei_1']) ? $imeiLookup->normalize($data['imei_1']) : null;
-
-            if ($imei1 && $imeiLookup->findActiveDuplicate($imei1)) {
-                throw ValidationException::withMessages([
-                    'imei_1' => [__('admin.imei_already_active', ['imei' => $imei1])],
-                ]);
-            }
+            $ids = $imeiLookup->resolveIdentifiers(
+                $data['imei_1'] ?? null,
+                $data['imei_2'] ?? null,
+                $data['serial_number'] ?? null,
+            );
+            $imei1 = $ids['imei_1'];
 
             $unit = ProductUnit::create([
                 'product_id' => $product->id,
                 'imei_1' => $imei1,
-                'imei_2' => ! empty($data['imei_2']) ? $imeiLookup->normalize($data['imei_2']) : null,
-                'serial_number' => $data['serial_number'] ?? null,
+                'imei_2' => $ids['imei_2'],
+                'serial_number' => $ids['serial_number'],
                 'tac' => $imei1 && strlen($imei1) >= 8 ? substr($imei1, 0, 8) : null,
                 'storage' => $data['storage'] ?? null,
                 'ram' => $data['ram'] ?? null,
@@ -121,7 +120,7 @@ class ProductUnitController extends Controller
                 $cost = (float) $data['cost_price'];
                 $accounting->postJournal(
                     now()->toDateString(),
-                    "Stok Awal Unit {$product->name} ({$imei1})",
+                    "Stok Awal Unit {$product->name} (" . ($imei1 ?? $ids['serial_number']) . ')',
                     [
                         ['code' => '1201', 'debit' => $cost, 'memo' => 'Persediaan stok awal'],
                         ['code' => '3001', 'credit' => $cost, 'memo' => 'Modal awal stok unit'],
@@ -162,15 +161,22 @@ class ProductUnitController extends Controller
             'warranty_days' => ['integer', 'min:0'],
         ]);
 
-        if (array_key_exists('imei_1', $data)) {
-            $normalized = ! empty($data['imei_1']) ? $imeiLookup->normalize($data['imei_1']) : null;
-            if ($normalized && $imeiLookup->findActiveDuplicate($normalized, $unit->id)) {
-                throw ValidationException::withMessages([
-                    'imei_1' => [__('admin.imei_used_by_other', ['imei' => $normalized])],
-                ]);
-            }
-            $data['imei_1'] = $normalized;
-            $data['tac'] = $normalized && strlen($normalized) >= 8 ? substr($normalized, 0, 8) : null;
+        if (array_key_exists('imei_1', $data) || array_key_exists('imei_2', $data) || array_key_exists('serial_number', $data)) {
+            // Legacy units may have neither IMEI nor SN: only enforce "at least one" when the unit had an identifier.
+            $hadIdentifier = ! empty($unit->imei_1) || ! empty($unit->serial_number);
+            $ids = $imeiLookup->resolveIdentifiers(
+                array_key_exists('imei_1', $data) ? $data['imei_1'] : $unit->imei_1,
+                array_key_exists('imei_2', $data) ? $data['imei_2'] : $unit->imei_2,
+                array_key_exists('serial_number', $data) ? $data['serial_number'] : $unit->serial_number,
+                'update',
+                '',
+                $unit,
+                $hadIdentifier,
+            );
+            $data['imei_1'] = $ids['imei_1'];
+            $data['imei_2'] = $ids['imei_2'];
+            $data['serial_number'] = $ids['serial_number'];
+            $data['tac'] = $ids['imei_1'] && strlen($ids['imei_1']) >= 8 ? substr($ids['imei_1'], 0, 8) : null;
         }
 
         $unit->update($data);
@@ -250,7 +256,7 @@ class ProductUnitController extends Controller
             // Capitalize repair cost into inventory asset value (HPP)
             $accounting->postJournal(
                 $data['repair_date'],
-                "Biaya Servis/Part Unit {$unit->imei_1}: {$data['description']}",
+                'Biaya Servis/Part Unit ' . ($unit->imei_1 ?: $unit->serial_number) . ": {$data['description']}",
                 [
                     ['code' => '1201', 'debit' => $cost, 'memo' => 'Penambahan HPP servis unit'],
                     ['account_id' => $accountId, 'credit' => $cost, 'memo' => 'Pembayaran servis unit'],

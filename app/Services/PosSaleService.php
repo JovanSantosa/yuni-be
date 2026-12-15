@@ -191,19 +191,19 @@ class PosSaleService
             foreach ($data['trade_ins'] ?? [] as $ti) {
                 $tiProduct = Product::with(['brand', 'deviceSeries'])->lockForUpdate()->findOrFail($ti['product_id']);
                 $agreedValue = round(max(0, (float) $ti['agreed_value']), 2);
-                $imei1 = ! empty($ti['imei_1']) ? $this->imeiLookup->normalize($ti['imei_1']) : null;
-
-                if ($imei1 && $this->imeiLookup->findActiveDuplicate($imei1)) {
-                    throw ValidationException::withMessages([
-                        'trade_ins' => [__('admin.pos_trade_in_imei_active', ['imei' => $imei1])],
-                    ]);
-                }
+                $ids = $this->imeiLookup->resolveIdentifiers(
+                    $ti['imei_1'] ?? null,
+                    $ti['imei_2'] ?? null,
+                    $ti['serial_number'] ?? null,
+                    'trade_in',
+                );
+                $imei1 = $ids['imei_1'];
 
                 $tiUnit = ProductUnit::create([
                     'product_id' => $tiProduct->id,
                     'imei_1' => $imei1,
-                    'imei_2' => ! empty($ti['imei_2']) ? $this->imeiLookup->normalize($ti['imei_2']) : null,
-                    'serial_number' => $ti['serial_number'] ?? null,
+                    'imei_2' => $ids['imei_2'],
+                    'serial_number' => $ids['serial_number'],
                     'tac' => $imei1 && strlen($imei1) >= 8 ? substr($imei1, 0, 8) : null,
                     'storage' => $ti['storage'] ?? null,
                     'color' => $ti['color'] ?? null,

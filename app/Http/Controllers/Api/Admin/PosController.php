@@ -228,6 +228,7 @@ class PosController extends Controller
             'trade_ins.*.agreed_value' => ['required_with:trade_ins', 'numeric', 'min:0'],
             'trade_ins.*.imei_1' => ['nullable', 'string', 'max:30'],
             'trade_ins.*.imei_2' => ['nullable', 'string', 'max:30'],
+            'trade_ins.*.serial_number' => ['nullable', 'string', 'max:60'],
             'trade_ins.*.storage' => ['nullable', 'string', 'max:30'],
             'trade_ins.*.color' => ['nullable', 'string', 'max:50'],
             'trade_ins.*.battery_health' => ['nullable', 'integer', 'min:0', 'max:100'],
